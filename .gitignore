@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Secrets and local connection strings
+.env
+.env.*
+!.env.example
+
+# Downloaded / temporary datasets
+data/
+*.csv
+*.zip
+*.dump
+*.sql.gz
+!olist/*.sql
+!terraref/*.sql
