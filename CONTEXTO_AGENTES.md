@@ -21,14 +21,14 @@ Este documento resume el estado actual del repositorio, las decisiones tomadas y
 ### Brazilian E-Commerce by Olist (`fmngvbdeynepyptvoboz`, esquemas `ecommerce` y `marketing`)
 - **Origen:** [`mara/mara-olist-ecommerce-data`](https://github.com/mara/mara-olist-ecommerce-data), documentado en [propuestas/Devlights Propuestas.md](propuestas/Devlights%20Propuestas.md) y [olist/README.md](olist/README.md).
 - **DDL y carga:** [olist/01_schema.sql](olist/01_schema.sql), [olist/02_constraints_and_indexes.sql](olist/02_constraints_and_indexes.sql) y [olist/load_olist_supabase.py](olist/load_olist_supabase.py).
-- **Conteos verificados:**
-  - `ecommerce` (9 tablas): `customers` (`99,441`), `geolocation` (`1,000,163`), `order_items` (`112,650`), `order_payments` (`103,886`), `order_reviews` (`100,000`), `orders` (`99,441`), `product_category_name_translations` (`71`), `products` (`32,951`), `sellers` (`3,095`).
-  - `marketing` (2 tablas): `marketing_qualified_leads` (`8,000`), `closed_deals` (`842`).
+- **Conteos verificados (tablas y columnas en español):**
+  - `ecommerce` (9 tablas): `clientes` (`99,441`), `geolocalizacion` (`1,000,163`), `items_pedido` (`112,650`), `pagos_pedido` (`103,886`), `resenas_pedido` (`100,000`), `pedidos` (`99,441`), `traduccion_categorias_producto` (`71`), `productos` (`32,951`), `vendedores` (`3,095`).
+  - `marketing` (2 tablas): `leads_calificados` (`8,000`), `acuerdos_cerrados` (`842`).
 - **Decisiones de integridad:**
-  - PKs verificadas al 100 % sobre todas las tablas excepto `geolocation` (sin PK única en crudo; indexada por `geolocation_zip_code_prefix`).
-  - `products.product_category_name` no tiene FK estricta hacia `product_category_name_translations` porque 2 categorías (`pc_gamer`, `portateis_cozinha_e_preparadores_de_alimentos`) faltan en el CSV de traducción.
-  - `closed_deals.seller_id` no tiene FK estricta hacia `ecommerce.sellers` porque 462 leads cerrados no registran ventas en `sellers`.
-  - Los prefijos postales (`*_zip_code_prefix`) están como `VARCHAR(5)` para conservar ceros iniciales.
+  - PKs verificadas al 100 % sobre todas las tablas excepto `geolocalizacion` (sin PK única en crudo; indexada por `prefijo_codigo_postal`).
+  - `productos.nombre_categoria` no tiene FK estricta hacia `traduccion_categorias_producto` porque 2 categorías (`pc_gamer`, `portatiles_cocina_y_procesadores_alimentos`) faltan en el CSV de traducción.
+  - `acuerdos_cerrados.id_vendedor` no tiene FK estricta hacia `ecommerce.vendedores` porque 462 leads cerrados no registran ventas en `vendedores`.
+  - Los prefijos postales (`prefijo_codigo_postal`) están como `VARCHAR(5)` para conservar ceros iniciales.
 
 ---
 
@@ -61,5 +61,4 @@ Este documento resume el estado actual del repositorio, las decisiones tomadas y
 ---
 
 ## 4. Próximos pasos del proyecto
-- Traducir nombres de tablas y atributos de Olist al español (en planificación).
-- Diseñar y materializar el modelo OLAP (esquema estrella / vistas materializadas) y conectar **Metabase** al Session Pooler (`5432`, `sslmode=require`).
+- Diseñar y materializar el modelo OLAP (esquema estrella / vistas materializadas) en español y conectar **Metabase** al Session Pooler (`5432`, `sslmode=require`).

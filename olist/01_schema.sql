@@ -1,6 +1,6 @@
--- Esquema OLTP: Brazilian E-Commerce by Olist + Marketing Funnel
+-- Esquema OLTP en español: Brazilian E-Commerce by Olist + Marketing Funnel
 -- Basado en https://github.com/mara/mara-olist-ecommerce-data
--- Nota: las PKs, FKs e índices se crean después de la carga masiva (ver 02_constraints_and_indexes.sql).
+-- Nota: las PKs, FKs, índices y RLS se aplican después de la carga masiva (ver 02_constraints_and_indexes.sql).
 
 DROP SCHEMA IF EXISTS ecommerce CASCADE;
 CREATE SCHEMA ecommerce;
@@ -12,109 +12,110 @@ CREATE SCHEMA marketing;
 -- Esquema ecommerce (9 tablas principales)
 -- ============================================================================
 
-CREATE TABLE ecommerce.customers (
-    customer_id              TEXT NOT NULL,
-    customer_unique_id       TEXT NOT NULL,
-    customer_zip_code_prefix VARCHAR(5),
-    customer_city            TEXT,
-    customer_state           VARCHAR(2)
+CREATE TABLE ecommerce.clientes (
+    id_cliente            TEXT NOT NULL,
+    id_cliente_unico      TEXT NOT NULL,
+    prefijo_codigo_postal VARCHAR(5),
+    ciudad                TEXT,
+    estado                VARCHAR(2)
 );
 
-CREATE TABLE ecommerce.geolocation (
-    geolocation_zip_code_prefix VARCHAR(5),
-    geolocation_lat             DOUBLE PRECISION,
-    geolocation_lng             DOUBLE PRECISION,
-    geolocation_city            TEXT,
-    geolocation_state           VARCHAR(2)
+CREATE TABLE ecommerce.geolocalizacion (
+    prefijo_codigo_postal VARCHAR(5),
+    latitud               DOUBLE PRECISION,
+    longitud              DOUBLE PRECISION,
+    ciudad                TEXT,
+    estado                VARCHAR(2)
 );
 
-CREATE TABLE ecommerce.product_category_name_translations (
-    product_category_name         TEXT NOT NULL,
-    product_category_name_english TEXT NOT NULL
+CREATE TABLE ecommerce.traduccion_categorias_producto (
+    nombre_categoria_portugues TEXT NOT NULL,
+    nombre_categoria_ingles    TEXT NOT NULL,
+    nombre_categoria           TEXT
 );
 
-CREATE TABLE ecommerce.products (
-    product_id                 TEXT NOT NULL,
-    product_category_name      TEXT,
-    product_name_lenght        INTEGER,
-    product_description_lenght INTEGER,
-    product_photos_qty         INTEGER,
-    product_weight_g           INTEGER,
-    product_length_cm          INTEGER,
-    product_height_cm          INTEGER,
-    product_width_cm           INTEGER
+CREATE TABLE ecommerce.productos (
+    id_producto          TEXT NOT NULL,
+    nombre_categoria     TEXT,
+    longitud_nombre      INTEGER,
+    longitud_descripcion INTEGER,
+    cantidad_fotos       INTEGER,
+    peso_g               INTEGER,
+    largo_cm             INTEGER,
+    alto_cm              INTEGER,
+    ancho_cm             INTEGER
 );
 
-CREATE TABLE ecommerce.sellers (
-    seller_id              TEXT NOT NULL,
-    seller_zip_code_prefix VARCHAR(5),
-    seller_city            TEXT,
-    seller_state           VARCHAR(2)
+CREATE TABLE ecommerce.vendedores (
+    id_vendedor           TEXT NOT NULL,
+    prefijo_codigo_postal VARCHAR(5),
+    ciudad                TEXT,
+    estado                VARCHAR(2)
 );
 
-CREATE TABLE ecommerce.orders (
-    order_id                      TEXT NOT NULL,
-    customer_id                   TEXT NOT NULL,
-    order_status                  TEXT NOT NULL,
-    order_purchase_timestamp      TIMESTAMP,
-    order_approved_at             TIMESTAMP WITH TIME ZONE,
-    order_delivered_carrier_date  TIMESTAMP WITH TIME ZONE,
-    order_delivered_customer_date TIMESTAMP WITH TIME ZONE,
-    order_estimated_delivery_date TIMESTAMP WITH TIME ZONE
+CREATE TABLE ecommerce.pedidos (
+    id_pedido                   TEXT NOT NULL,
+    id_cliente                  TEXT NOT NULL,
+    estado_pedido               TEXT NOT NULL,
+    fecha_compra                TIMESTAMP,
+    fecha_aprobacion            TIMESTAMP WITH TIME ZONE,
+    fecha_entrega_transportista TIMESTAMP WITH TIME ZONE,
+    fecha_entrega_cliente       TIMESTAMP WITH TIME ZONE,
+    fecha_entrega_estimada      TIMESTAMP WITH TIME ZONE
 );
 
-CREATE TABLE ecommerce.order_items (
-    order_id            TEXT NOT NULL,
-    order_item_id       INTEGER NOT NULL,
-    product_id          TEXT NOT NULL,
-    seller_id           TEXT NOT NULL,
-    shipping_limit_date TIMESTAMP WITH TIME ZONE,
-    price               DOUBLE PRECISION,
-    freight_value       DOUBLE PRECISION
+CREATE TABLE ecommerce.items_pedido (
+    id_pedido          TEXT NOT NULL,
+    id_item_pedido     INTEGER NOT NULL,
+    id_producto        TEXT NOT NULL,
+    id_vendedor        TEXT NOT NULL,
+    fecha_limite_envio TIMESTAMP WITH TIME ZONE,
+    precio             DOUBLE PRECISION,
+    valor_flete        DOUBLE PRECISION
 );
 
-CREATE TABLE ecommerce.order_payments (
-    order_id             TEXT NOT NULL,
-    payment_sequential   INTEGER NOT NULL,
-    payment_type         TEXT,
-    payment_installments INTEGER,
-    payment_value        DOUBLE PRECISION
+CREATE TABLE ecommerce.pagos_pedido (
+    id_pedido      TEXT NOT NULL,
+    secuencia_pago INTEGER NOT NULL,
+    tipo_pago      TEXT,
+    cuotas_pago    INTEGER,
+    valor_pago     DOUBLE PRECISION
 );
 
-CREATE TABLE ecommerce.order_reviews (
-    review_id               TEXT NOT NULL,
-    order_id                TEXT NOT NULL,
-    review_score            INTEGER,
-    review_comment_title    TEXT,
-    review_comment_message  TEXT,
-    review_creation_date    TIMESTAMP WITH TIME ZONE,
-    review_answer_timestamp TIMESTAMP WITH TIME ZONE
+CREATE TABLE ecommerce.resenas_pedido (
+    id_resena          TEXT NOT NULL,
+    id_pedido          TEXT NOT NULL,
+    puntaje            INTEGER,
+    titulo_comentario  TEXT,
+    mensaje_comentario TEXT,
+    fecha_creacion     TIMESTAMP WITH TIME ZONE,
+    fecha_respuesta    TIMESTAMP WITH TIME ZONE
 );
 
 -- ============================================================================
 -- Esquema marketing (2 tablas del funnel de vendedores Olist)
 -- ============================================================================
 
-CREATE TABLE marketing.marketing_qualified_leads (
-    mql_id             TEXT NOT NULL,
-    first_contact_date DATE,
-    landing_page_id    TEXT,
-    origin             TEXT
+CREATE TABLE marketing.leads_calificados (
+    id_mql                TEXT NOT NULL,
+    fecha_primer_contacto DATE,
+    id_landing_page       TEXT,
+    origen                TEXT
 );
 
-CREATE TABLE marketing.closed_deals (
-    mql_id                        TEXT NOT NULL,
-    seller_id                     TEXT,
-    sdr_id                        TEXT,
-    sr_id                         TEXT,
-    won_date                      TIMESTAMP WITH TIME ZONE,
-    business_segment              TEXT,
-    lead_type                     TEXT,
-    lead_behaviour_profile        TEXT,
-    has_company                   TEXT,
-    has_gtin                      TEXT,
-    average_stock                 TEXT,
-    business_type                 TEXT,
-    declared_product_catalog_size DOUBLE PRECISION,
-    declared_monthly_revenue      DOUBLE PRECISION
+CREATE TABLE marketing.acuerdos_cerrados (
+    id_mql                     TEXT NOT NULL,
+    id_vendedor                TEXT,
+    id_sdr                     TEXT,
+    id_sr                      TEXT,
+    fecha_cierre               TIMESTAMP WITH TIME ZONE,
+    segmento_negocio           TEXT,
+    tipo_lead                  TEXT,
+    perfil_comportamiento_lead TEXT,
+    tiene_empresa              TEXT,
+    tiene_gtin                 TEXT,
+    stock_promedio             TEXT,
+    tipo_negocio               TEXT,
+    tamano_catalogo_declarado  DOUBLE PRECISION,
+    ingreso_mensual_declarado  DOUBLE PRECISION
 );

@@ -20,20 +20,20 @@ BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_DATA_DIR = BASE_DIR.parent / "data" / "mara-olist"
 
 ECOMMERCE_FILES: list[tuple[str, str]] = [
-    ("olist-ecommerce/olist_customers_dataset.csv", "ecommerce.customers"),
-    ("olist-ecommerce/olist_geolocation_dataset.csv", "ecommerce.geolocation"),
-    ("olist-ecommerce/product_category_name_translation.csv", "ecommerce.product_category_name_translations"),
-    ("olist-ecommerce/olist_products_dataset.csv", "ecommerce.products"),
-    ("olist-ecommerce/olist_sellers_dataset.csv", "ecommerce.sellers"),
-    ("olist-ecommerce/olist_orders_dataset.csv", "ecommerce.orders"),
-    ("olist-ecommerce/olist_order_items_dataset.csv", "ecommerce.order_items"),
-    ("olist-ecommerce/olist_order_payments_dataset.csv", "ecommerce.order_payments"),
-    ("olist-ecommerce/olist_order_reviews_dataset.csv", "ecommerce.order_reviews"),
+    ("olist-ecommerce/olist_customers_dataset.csv", "ecommerce.clientes"),
+    ("olist-ecommerce/olist_geolocation_dataset.csv", "ecommerce.geolocalizacion"),
+    ("olist-ecommerce/product_category_name_translation.csv", "ecommerce.traduccion_categorias_producto"),
+    ("olist-ecommerce/olist_products_dataset.csv", "ecommerce.productos"),
+    ("olist-ecommerce/olist_sellers_dataset.csv", "ecommerce.vendedores"),
+    ("olist-ecommerce/olist_orders_dataset.csv", "ecommerce.pedidos"),
+    ("olist-ecommerce/olist_order_items_dataset.csv", "ecommerce.items_pedido"),
+    ("olist-ecommerce/olist_order_payments_dataset.csv", "ecommerce.pagos_pedido"),
+    ("olist-ecommerce/olist_order_reviews_dataset.csv", "ecommerce.resenas_pedido"),
 ]
 
 MARKETING_FILES: list[tuple[str, str]] = [
-    ("olist-marketing-funnel/olist_marketing_qualified_leads_dataset.csv", "marketing.marketing_qualified_leads"),
-    ("olist-marketing-funnel/olist_closed_deals_dataset.csv", "marketing.closed_deals"),
+    ("olist-marketing-funnel/olist_marketing_qualified_leads_dataset.csv", "marketing.leads_calificados"),
+    ("olist-marketing-funnel/olist_closed_deals_dataset.csv", "marketing.acuerdos_cerrados"),
 ]
 
 
@@ -62,7 +62,10 @@ def execute_sql_file(conn: psycopg.Connection, sql_path: Path) -> None:
 
 def copy_csv(conn: psycopg.Connection, csv_path: Path, table_name: str) -> None:
     """Carga un CSV UTF-8 (con o sin BOM) usando COPY FROM STDIN."""
-    copy_sql = f"COPY {table_name} FROM STDIN WITH (FORMAT csv, HEADER true, DELIMITER ',', QUOTE '\"')"
+    cols = ""
+    if table_name == "ecommerce.traduccion_categorias_producto":
+        cols = " (nombre_categoria_portugues, nombre_categoria_ingles)"
+    copy_sql = f"COPY {table_name}{cols} FROM STDIN WITH (FORMAT csv, HEADER true, DELIMITER ',', QUOTE '\"')"
     with open(csv_path, mode="r", encoding="utf-8-sig", newline="") as f:
         with conn.cursor() as cur:
             with cur.copy(copy_sql) as copy:
