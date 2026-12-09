@@ -78,3 +78,16 @@ CREATE INDEX ix_order_payments_order   ON ecommerce.order_payments (order_id);
 CREATE INDEX ix_order_reviews_order    ON ecommerce.order_reviews (order_id);
 CREATE INDEX ix_products_category      ON ecommerce.products (product_category_name);
 CREATE INDEX ix_closed_deals_seller    ON marketing.closed_deals (seller_id);
+
+-- Seguridad: habilitar Row Level Security (RLS) en todas las tablas expuestas
+ALTER TABLE ecommerce.customers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ecommerce.geolocation ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ecommerce.product_category_name_translations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ecommerce.products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ecommerce.sellers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ecommerce.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ecommerce.order_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ecommerce.order_payments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ecommerce.order_reviews ENABLE ROW LEVEL SECURITY;
+ALTER TABLE marketing.marketing_qualified_leads ENABLE ROW LEVEL SECURITY;
+ALTER TABLE marketing.closed_deals ENABLE ROW LEVEL SECURITY;
