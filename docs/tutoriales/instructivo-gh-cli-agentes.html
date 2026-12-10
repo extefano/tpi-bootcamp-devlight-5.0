@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guía rápida: GitHub CLI + Agentes de IA (Antigravity &amp; Claude)</title>
+  <style>
+    :root {
+      --bg-page: #F7FAF9;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F2F7F5;
+      --bg-code: #F3F7F5;
+      --bg-code-bar: #E8F1ED;
+      --mint-soft: #E8F8F2;
+      --mint-border: #B5E6D3;
+      --mint-main: #129E73;
+      --mint-dark: #0B6B4D;
+      --text-main: #182320;
+      --text-body: #3E4E49;
+      --text-muted: #697B75;
+      --border: #E2ECE8;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow-sm: 0 1px 3px rgba(18, 45, 36, 0.04), 0 4px 14px rgba(18, 45, 36, 0.03);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-body);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 28px 18px 56px;
+    }
+
+    @media (min-width: 640px) {
+      .container {
+        padding: 44px 32px 72px;
+      }
+    }
+
+    /* Header */
+    .hero {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--mint-main);
+      border-radius: var(--radius-lg);
+      padding: 26px 22px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 22px;
+    }
+
+    @media (min-width: 640px) {
+      .hero {
+        padding: 34px 34px 30px;
+      }
+    }
+
+    .eyebrow {
+      display: inline-block;
+      background: var(--mint-soft);
+      color: var(--mint-dark);
+      border: 1px solid var(--mint-border);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      color: var(--text-main);
+      font-size: 25px;
+      line-height: 1.25;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    @media (min-width: 640px) {
+      h1 {
+        font-size: 30px;
+      }
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--text-body);
+      font-size: 15.5px;
+    }
+
+    .nav-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .nav-pill {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-main);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-pill:hover {
+      background: var(--mint-soft);
+      border-color: var(--mint-border);
+      color: var(--mint-dark);
+    }
+
+    /* Sections & Cards */
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+
+    @media (min-width: 640px) {
+      .section-card {
+        padding: 30px 32px;
+      }
+    }
+
+    .section-card.featured {
+      border-color: var(--mint-border);
+      box-shadow: 0 2px 6px rgba(18, 158, 115, 0.06), 0 8px 24px rgba(18, 158, 115, 0.05);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .step-badge {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--mint-soft);
+      border: 1px solid var(--mint-border);
+      color: var(--mint-dark);
+      font-weight: 700;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    h2 {
+      margin: 0;
+      color: var(--text-main);
+      font-size: 19px;
+      line-height: 1.3;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    h3 {
+      margin: 20px 0 8px;
+      color: var(--text-main);
+      font-size: 15.5px;
+      font-weight: 650;
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul, ol {
+      margin: 8px 0 14px;
+      padding-left: 20px;
+    }
+
+    li {
+      margin-bottom: 7px;
+    }
+
+    li:last-child {
+      margin-bottom: 0;
+    }
+
+    strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    /* Inline code */
+    code {
+      font-family: "JetBrains Mono", "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+      font-size: 0.87em;
+      background: var(--bg-subtle);
+      color: var(--mint-dark);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
+      word-break: break-word;
+    }
+
+    /* Callout */
+    .callout {
+      background: var(--mint-soft);
+      border-left: 3px solid var(--mint-main);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 12px 15px;
+      margin: 14px 0;
+      font-size: 14.5px;
+      color: var(--text-main);
+    }
+
+    .callout strong {
+      color: var(--mint-dark);
+    }
+
+    /* Code & Prompt blocks */
+    .code-box {
+      margin: 12px 0 16px;
+      border: 1px solid #D8E6E0;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--bg-code);
+    }
+
+    .code-box:last-child {
+      margin-bottom: 0;
+    }
+
+    .code-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-code-bar);
+      border-bottom: 1px solid #D8E6E0;
+      padding: 7px 12px;
+    }
+
+    .code-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .copy-btn {
+      appearance: none;
+      border: 1px solid var(--mint-border);
+      background: #FFFFFF;
+      color: var(--mint-dark);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .copy-btn:hover {
+      background: var(--mint-main);
+      border-color: var(--mint-main);
+      color: #FFFFFF;
+    }
+
+    .copy-btn.copied {
+      background: var(--mint-dark);
+      border-color: var(--mint-dark);
+      color: #FFFFFF;
+    }
+
+    pre {
+      margin: 0;
+      padding: 14px 15px;
+      overflow-x: auto;
+      font-family: "JetBrains Mono", "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+      font-size: 13.2px;
+      line-height: 1.55;
+      color: #1A2A25;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: inherit;
+      font-size: inherit;
+    }
+
+    /* Two-column comparison */
+    .agent-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    @media (min-width: 660px) {
+      .agent-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .agent-panel {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 18px 16px;
+    }
+
+    .agent-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 10px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--mint-soft);
+      color: var(--mint-dark);
+      border: 1px solid var(--mint-border);
+    }
+
+    /* Kanban lifecycle flow */
+    .kanban-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 14px 0 16px;
+      padding: 12px 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .kanban-step {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .kanban-step.done {
+      background: var(--mint-soft);
+      border-color: var(--mint-border);
+      color: var(--mint-dark);
+    }
+
+    .kanban-arrow {
+      color: var(--mint-main);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    /* Quick prompts list */
+    .prompt-item {
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      margin-top: 16px;
+    }
+
+    .prompt-item:first-of-type {
+      border-top: none;
+      padding-top: 4px;
+      margin-top: 8px;
+    }
+
+    .prompt-title {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 650;
+      color: var(--text-main);
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 28px;
+    }
+
+    @media print {
+      body {
+        background: #FFFFFF;
+      }
+      .container {
+        max-width: 100%;
+        padding: 0;
+      }
+      .copy-btn, .nav-pills {
+        display: none;
+      }
+      .section-card, .hero {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+
+    <!-- ENCABEZADO -->
+    <header class="hero">
+      <span class="eyebrow">TPI Bootcamp Devlight 5.0 · Guía de Equipo</span>
+      <h1>GitHub CLI (<code>gh</code>) con Antigravity y Claude</h1>
+      <p class="subtitle">
+        Instructivo corto y prompts listos para copiar. La idea es <strong>no memorizar comandos</strong>: hablás en lenguaje natural y tu agente gestiona Issues, comentarios, tablero Kanban y Pull Requests siguiendo las reglas del repositorio.
+      </p>
+      <nav class="nav-pills" aria-label="Secciones">
+        <a class="nav-pill" href="#paso-1">1. Instalar gh</a>
+        <a class="nav-pill" href="#paso-2">2. Antigravity vs Claude</a>
+        <a class="nav-pill" href="#paso-3">3. Flujo Kanban</a>
+        <a class="nav-pill" href="#prompt-maestro">4. Prompt Maestro</a>
+        <a class="nav-pill" href="#prompts-diarios">5. Prompts rápidos</a>
+      </nav>
+    </header>
+
+    <!-- PASO 1 -->
+    <section id="paso-1" class="section-card">
+      <div class="section-header">
+        <span class="step-badge">01</span>
+        <h2>Instalar y autenticar GitHub CLI (una sola vez)</h2>
+      </div>
+      <p>Ejecutá estos pasos en tu terminal local para dejar <code>gh</code> conectado a tu cuenta de GitHub:</p>
+
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-label">Windows (PowerShell)</span>
+          <button class="copy-btn" type="button" data-copy="winget install --id GitHub.cli">Copiar</button>
+        </div>
+        <pre><code>winget install --id GitHub.cli</code></pre>
+      </div>
+
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-label">macOS / Linux</span>
+          <button class="copy-btn" type="button" data-copy="brew install gh">Copiar</button>
+        </div>
+        <pre><code>brew install gh          # macOS
+sudo apt install gh      # Ubuntu / Debian</code></pre>
+      </div>
+
+      <div class="callout">
+        <strong>Importante en Windows:</strong> después de instalar con <code>winget</code>, cerrá y volvé a abrir la terminal y tu IDE (Antigravity o VS Code) para que <code>gh</code> quede disponible en el <code>PATH</code>.
+      </div>
+
+      <p>A continuación, iniciá sesión y habilitá el permiso <code>project</code> para que el agente pueda interactuar con el <strong>tablero Kanban</strong>:</p>
+
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-label">Login + permisos de Tablero Kanban</span>
+          <button class="copy-btn" type="button" data-copy="gh auth login&#10;gh auth refresh -s project,read:project&#10;gh auth status">Copiar</button>
+        </div>
+        <pre><code># 1. Elegir: GitHub.com -> HTTPS -> Yes -> Login with a web browser
+gh auth login
+
+# 2. Dar permiso para leer y vincular tarjetas al Kanban (Projects)
+gh auth refresh -s project,read:project
+
+# 3. Comprobar que la sesión esté activa
+gh auth status</code></pre>
+      </div>
+    </section>
+
+    <!-- PASO 2 -->
+    <section id="paso-2" class="section-card">
+      <div class="section-header">
+        <span class="step-badge">02</span>
+        <h2>Cómo usarlo en Antigravity vs. Claude Code</h2>
+      </div>
+      <p>
+        El repositorio <code>extefano/tpi-bootcamp-devlight-5.0</code> ya incluye las reglas del equipo en <code>AGENTS.md</code>, el estado de Supabase en <code>CONTEXTO_AGENTES.md</code> y la skill obligatoria en <code>.agents/skills/github-issues-kanban/SKILL.md</code>.
+      </p>
+
+      <div class="agent-grid">
+        <div class="agent-panel">
+          <p class="agent-title">
+            Google Antigravity
+            <span class="tag">Automático</span>
+          </p>
+          <ul>
+            <li>Detecta solo <code>AGENTS.md</code> y la skill <code>github-issues-kanban</code> al abrir la carpeta.</li>
+            <li>Si tenés RTK instalado, ejecutá una vez: <code>rtk init -g --agent antigravity</code>.</li>
+            <li>Pedile directamente en el chat qué revisar, proponer o comentar en GitHub.</li>
+          </ul>
+        </div>
+
+        <div class="agent-panel">
+          <p class="agent-title">
+            Claude Code
+            <span class="tag">Requiere contexto</span>
+          </p>
+          <ul>
+            <li>Claude busca <code>CLAUDE.md</code> por defecto. Pegale el <strong>Prompt Maestro</strong> al iniciar o creá un <code>CLAUDE.md</code> (abajo).</li>
+            <li>Para ahorro de tokens con RTK: <code>rtk init -g</code>.</li>
+            <li>Tip: usá <code>/permissions</code> para permitir lecturas rápidas (<code>gh issue list/view</code>, <code>gh pr list/view</code>).</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Opcional recomendado para usuarios de Claude Code (<code>CLAUDE.md</code>)</h3>
+      <p>Con este archivo de 3 líneas en la raíz del proyecto, Claude carga siempre las mismas reglas que Antigravity sin pegarlas a mano:</p>
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-label">Archivo CLAUDE.md</span>
+          <button class="copy-btn" type="button" data-copy="@AGENTS.md&#10;@CONTEXTO_AGENTES.md&#10;@.agents/skills/github-issues-kanban/SKILL.md">Copiar</button>
+        </div>
+        <pre><code>@AGENTS.md
+@CONTEXTO_AGENTES.md
+@.agents/skills/github-issues-kanban/SKILL.md</code></pre>
+      </div>
+    </section>
+
+    <!-- PASO 3 -->
+    <section id="paso-3" class="section-card">
+      <div class="section-header">
+        <span class="step-badge">03</span>
+        <h2>Flujo Kanban acordado entre los 4</h2>
+      </div>
+
+      <div class="kanban-flow" aria-label="Ciclo de vida de una tarjeta">
+        <span class="kanban-step">Backlog</span>
+        <span class="kanban-arrow">→</span>
+        <span class="kanban-step">En discusión</span>
+        <span class="kanban-arrow">→</span>
+        <span class="kanban-step">En progreso</span>
+        <span class="kanban-arrow">→</span>
+        <span class="kanban-step">En revisión (PR)</span>
+        <span class="kanban-arrow">→</span>
+        <span class="kanban-step done">Hecho</span>
+      </div>
+
+      <ol>
+        <li><strong>Todo nace como Issue:</strong> antes de crear tablas en <code>dw</code>, scripts ELT o dashboards de Metabase, el agente revisa si ya hay una tarjeta abierta para no duplicar.</li>
+        <li><strong>Discusión centralizada:</strong> las dudas técnicas, definiciones de KPIs y acuerdos finales quedan comentados en la Issue (<code>gh issue comment</code>) en vez de perderse en el chat.</li>
+        <li><strong>Rama + PR conectados:</strong> al tomar la Issue <code>#N</code>, usar rama <code>feat/issue-N-tema</code> e incluir <code>Closes #N</code> en el Pull Request para que pase sola a <strong>Hecho</strong> al fusionarse.</li>
+      </ol>
+    </section>
+
+    <!-- PROMPT MAESTRO -->
+    <section id="prompt-maestro" class="section-card featured">
+      <div class="section-header">
+        <span class="step-badge">04</span>
+        <h2>Prompt Maestro (Antigravity y Claude)</h2>
+      </div>
+      <p>Pegá este prompt al arrancar tu sesión para alinear al agente y ponerte al día con el trabajo del equipo:</p>
+
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-label">Prompt de inicio y coordinación</span>
+          <button class="copy-btn" type="button" data-target="master-prompt-text">Copiar prompt</button>
+        </div>
+        <pre id="master-prompt-text"><code>Estamos trabajando en equipo (4 integrantes) sobre el repositorio `extefano/tpi-bootcamp-devlight-5.0`.
+
+Antes de ejecutar cualquier acción:
+1. Leé `AGENTS.md`, `CONTEXTO_AGENTES.md` y `.agents/skills/github-issues-kanban/SKILL.md` y seguí sus reglas estrictamente.
+2. Verificá que `gh` CLI esté autenticado (`gh auth status`) y, si `rtk` está instalado, mantené el uso normal de comandos comprimidos.
+
+Reglas para interactuar con GitHub mediante `gh` CLI:
+- Toda propuesta técnica, cambio en esquemas/tablas (`ecommerce`, `marketing`, `dw`), script ELT, vista o dashboard de Metabase debe gestionarse como tarjeta en GitHub Issues vinculada al Project Kanban del repo.
+- Antes de crear una Issue nueva, ejecutá siempre `gh issue list --state all --limit 30` para evitar duplicados. Si el tema ya existe, leé sus comentarios (`gh issue view &lt;N&gt; --comments`) y sumá el aporte con `gh issue comment &lt;N&gt;`.
+- Cuando crees una Issue o redactes un comentario de decisión técnica importante, mostrame primero un borrador breve (título, etiqueta y resumen) y esperá mi confirmación antes de publicarlo en GitHub, salvo que te pida explícitamente publicarlo directo.
+- Usá siempre la plantilla oficial de `.agents/skills/github-issues-kanban/SKILL.md` (Contexto/Problema, Propuesta, Puntos a discutir, Criterios de aceptación con checklist) y las etiquetas del repo (`enhancement`, `question`, `documentation`, `bug`).
+- Al trabajar en código para una Issue `#N`, creá la rama con formato `feat/issue-N-&lt;slug&gt;` (o `fix/issue-N-&lt;slug&gt;`) y al abrir el Pull Request con `gh pr create` incluí `Closes #N` y el resumen de cambios verificados.
+- Siempre devolveme el número (`#N`) y el link directo de cada Issue o PR creado/actualizado.
+
+Para arrancar ahora: listá las Issues y PRs abiertos del repositorio, resumime en qué estado está cada discusión (incluyendo comentarios recientes) y decime qué pendientes requieren atención del equipo.</code></pre>
+      </div>
+    </section>
+
+    <!-- PROMPTS DIARIOS -->
+    <section id="prompts-diarios" class="section-card">
+      <div class="section-header">
+        <span class="step-badge">05</span>
+        <h2>Prompts rápidos para el día a día</h2>
+      </div>
+      <p>Copiá cualquiera de estos atajos y reemplazá lo que está entre corchetes <code>[...]</code>:</p>
+
+      <div class="prompt-item">
+        <p class="prompt-title">A. Ponerse al día en 30 segundos</p>
+        <div class="code-box">
+          <div class="code-bar">
+            <span class="code-label">Resumen del tablero</span>
+            <button class="copy-btn" type="button" data-target="p-daily-1">Copiar</button>
+          </div>
+          <pre id="p-daily-1"><code>Usá `gh` para revisar las Issues abiertas y sus últimos comentarios. Resumime qué decisiones ya están cerradas, qué preguntas siguen abiertas para el equipo y qué tareas están libres para tomar.</code></pre>
+        </div>
+      </div>
+
+      <div class="prompt-item">
+        <p class="prompt-title">B. Subir una propuesta nueva al Kanban (<code>dw</code> / ELT / Metabase)</p>
+        <div class="code-box">
+          <div class="code-bar">
+            <span class="code-label">Nueva tarjeta Kanban</span>
+            <button class="copy-btn" type="button" data-target="p-daily-2">Copiar</button>
+          </div>
+          <pre id="p-daily-2"><code>Quiero proponer [describí tu idea, ej: crear dim_clientes y fact_pedidos en el esquema dw]. Revisá con `gh` que no esté duplicada, armá el borrador siguiendo la skill `github-issues-kanban`, mostrame cómo queda y, cuando te confirme, publicala y vinculala al Project Kanban.</code></pre>
+        </div>
+      </div>
+
+      <div class="prompt-item">
+        <p class="prompt-title">C. Opinar o registrar un acuerdo en una Issue existente</p>
+        <div class="code-box">
+          <div class="code-bar">
+            <span class="code-label">Comentar en discusión</span>
+            <button class="copy-btn" type="button" data-target="p-daily-3">Copiar</button>
+          </div>
+          <pre id="p-daily-3"><code>Leé completa la Issue #[N] con todos sus comentarios usando `gh`. Evaluá lo que se discutió contra `CONTEXTO_AGENTES.md`, redactá una respuesta clara con mi postura: [tu opinión o acuerdo] y mostrame el comentario antes de publicarlo.</code></pre>
+        </div>
+      </div>
+
+      <div class="prompt-item">
+        <p class="prompt-title">D. Tomar una tarjeta, crear rama y abrir Pull Request</p>
+        <div class="code-box">
+          <div class="code-bar">
+            <span class="code-label">Implementación + PR</span>
+            <button class="copy-btn" type="button" data-target="p-daily-4">Copiar</button>
+          </div>
+          <pre id="p-daily-4"><code>Voy a tomar la Issue #[N]. Leé sus criterios de aceptación con `gh`, creá la rama `feat/issue-[N]-[nombre-corto]` y guiame para implementarla. Cuando terminemos, abrí el PR con `gh pr create` incluyendo `Closes #[N]`.</code></pre>
+        </div>
+      </div>
+
+      <div class="prompt-item">
+        <p class="prompt-title">E. Revisar el Pull Request de un compañero</p>
+        <div class="code-box">
+          <div class="code-bar">
+            <span class="code-label">Code review asistido</span>
+            <button class="copy-btn" type="button" data-target="p-daily-5">Copiar</button>
+          </div>
+          <pre id="p-daily-5"><code>Inspeccioná el PR #[N] con `gh pr view` y `gh pr diff`. Verificá si cumple los criterios de aceptación de su Issue asociada y las reglas de Postgres/Supabase del proyecto, y preparame un comentario constructivo de revisión.</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Repositorio <code>extefano/tpi-bootcamp-devlight-5.0</code> · Trabajo Práctico Integrador
+    </footer>
+
+  </main>
+
+  <script>
+    (function () {
+      function copyText(text, btn) {
+        var original = btn.getAttribute("data-label") || btn.textContent;
+        btn.setAttribute("data-label", original);
+
+        function markCopied() {
+          btn.textContent = "¡Copiado!";
+          btn.classList.add("copied");
+          setTimeout(function () {
+            btn.textContent = original;
+            btn.classList.remove("copied");
+          }, 1800);
+        }
+
+        function fallbackCopy() {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.top = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand("copy");
+            markCopied();
+          } catch (e) {}
+          document.body.removeChild(ta);
+        }
+
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(markCopied).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      }
+
+      var buttons = document.querySelectorAll(".copy-btn");
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].addEventListener("click", function () {
+          var targetId = this.getAttribute("data-target");
+          var text = "";
+          if (targetId) {
+            var el = document.getElementById(targetId);
+            if (el) text = el.textContent;
+          } else {
+            text = this.getAttribute("data-copy") || "";
+          }
+          if (text) copyText(text, this);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
