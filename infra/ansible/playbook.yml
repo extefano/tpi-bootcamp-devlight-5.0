@@ -1,0 +1,195 @@
+---
+# Playbook idempotente para configurar cualquier servidor Ubuntu 24.04 (AWS EC2 o VPS externo)
+# con swap (si RAM <= 1.5 GB), Docker + Compose, AWS CLI v2, Postgres DW (Medallion) y Metabase (:4000).
+#
+# Ejemplo de ejecución (pasando la contraseña vía variable de entorno local, nunca en Git):
+#   DW_POSTGRES_PASSWORD="TuPasswordSegura2026" S3_BUCKET="tpi-olist-bronze-..." \
+#   ansible-playbook -i infra/ansible/inventory.ini infra/ansible/playbook.yml
+
+- name: Provisionar servidor DW (PostgreSQL 16 Medallion) + Metabase BI
+  hosts: dw_hosts
+  become: true
+
+  vars:
+    app_user: "{{ ansible_user | default('ubuntu') }}"
+    app_dir: "/home/{{ app_user }}/tpi-olist-dw"
+    swap_size_mb: 2048
+    dw_postgres_user: "olist_dw"
+    dw_postgres_db: "olist_dw"
+    dw_postgres_password: "{{ lookup('env', 'DW_POSTGRES_PASSWORD') }}"
+    mb_db_name: "metabase_app"
+    metabase_port: 4000
+    s3_bucket: "{{ lookup('env', 'S3_BUCKET') | default('', true) }}"
+    s3_prefix: "bronze"
+    enable_hydrate_cron: false
+
+  pre_tasks:
+    - name: Verificar que DW_POSTGRES_PASSWORD fue provista por entorno o extra-vars
+      ansible.builtin.assert:
+        that:
+          - dw_postgres_password | length >= 12
+        fail_msg: "Definí DW_POSTGRES_PASSWORD (>= 12 caracteres) por variable de entorno o -e antes de correr Ansible."
+
+    - name: Elegir perfil de memoria según RAM del servidor (t3.micro vs t3.small)
+      ansible.builtin.set_fact:
+        metabase_java_opts: "{{ '-Xmx512m' if (ansible_memtotal_mb | int) <= 1536 else '-Xmx900m' }}"
+        pg_shared_buffers: "{{ '128MB' if (ansible_memtotal_mb | int) <= 1536 else '256MB' }}"
+        pg_work_mem: "{{ '8MB' if (ansible_memtotal_mb | int) <= 1536 else '16MB' }}"
+        pg_effective_cache_size: "{{ '256MB' if (ansible_memtotal_mb | int) <= 1536 else '512MB' }}"
+
+  tasks:
+    - name: Instalar paquetes base
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - gnupg
+          - git
+          - unzip
+          - python3
+          - jq
+        state: present
+        update_cache: true
+
+    - name: Verificar si ya existe /swapfile
+      ansible.builtin.stat:
+        path: /swapfile
+      register: swapfile_stat
+
+    - name: Crear archivo swap de 2 GB para instancias con <= 1.5 GB RAM (ej. t3.micro)
+      ansible.builtin.shell: |
+        set -e
+        fallocate -l {{ swap_size_mb }}M /swapfile
+        chmod 600 /swapfile
+        mkswap /swapfile
+        swapon /swapfile
+      args:
+        executable: /bin/bash
+      when: (ansible_memtotal_mb | int) <= 1536 and not swapfile_stat.stat.exists
+
+    - name: Persistir /swapfile en /etc/fstab
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        line: "/swapfile none swap sw 0 0"
+        state: present
+      when: (ansible_memtotal_mb | int) <= 1536
+
+    - name: Ajustar vm.swappiness=20
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/99-swap.conf
+        content: "vm.swappiness=20\n"
+        mode: "0644"
+      when: (ansible_memtotal_mb | int) <= 1536
+
+    - name: Instalar repositorio oficial de Docker
+      ansible.builtin.shell: |
+        set -e
+        install -m 0755 -d /etc/apt/keyrings
+        curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+        chmod a+r /etc/apt/keyrings/docker.asc
+        echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" > /etc/apt/sources.list.d/docker.list
+      args:
+        creates: /etc/apt/sources.list.d/docker.list
+        executable: /bin/bash
+
+    - name: Instalar Docker Engine y plugin Docker Compose
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+        update_cache: true
+
+    - name: Habilitar Docker y agregar usuario al grupo docker
+      ansible.builtin.user:
+        name: "{{ app_user }}"
+        groups: docker
+        append: true
+
+    - name: Asegurar servicio docker activo
+      ansible.builtin.systemd:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: Verificar si AWS CLI v2 está instalado
+      ansible.builtin.command: aws --version
+      register: aws_cli_check
+      changed_when: false
+      failed_when: false
+
+    - name: Instalar AWS CLI v2
+      ansible.builtin.shell: |
+        set -e
+        curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+        unzip -oq /tmp/awscliv2.zip -d /tmp
+        /tmp/aws/install --update
+        rm -rf /tmp/aws /tmp/awscliv2.zip
+      args:
+        executable: /bin/bash
+      when: aws_cli_check.rc != 0
+
+    - name: Crear directorios del stack en el host
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: "0755"
+      loop:
+        - "{{ app_dir }}"
+        - "{{ app_dir }}/infra/docker"
+        - "{{ app_dir }}/infra/docker/init"
+        - "{{ app_dir }}/scripts"
+
+    - name: Copiar docker-compose.yml e init SQL
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - { src: "../docker/docker-compose.yml", dest: "{{ app_dir }}/infra/docker/docker-compose.yml", mode: "0644" }
+        - { src: "../docker/init/00_init_schemas.sql", dest: "{{ app_dir }}/infra/docker/init/00_init_schemas.sql", mode: "0644" }
+        - { src: "../../scripts/hydrate_bronze_from_s3.sh", dest: "{{ app_dir }}/scripts/hydrate_bronze_from_s3.sh", mode: "0755" }
+
+    - name: Generar infra/docker/.env de forma segura (chmod 600)
+      ansible.builtin.copy:
+        dest: "{{ app_dir }}/infra/docker/.env"
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: "0600"
+        content: |
+          DW_POSTGRES_USER={{ dw_postgres_user }}
+          DW_POSTGRES_PASSWORD={{ dw_postgres_password }}
+          DW_POSTGRES_DB={{ dw_postgres_db }}
+          MB_DB_NAME={{ mb_db_name }}
+          METABASE_PORT={{ metabase_port }}
+          METABASE_JAVA_OPTS={{ metabase_java_opts }}
+          PG_SHARED_BUFFERS={{ pg_shared_buffers }}
+          PG_WORK_MEM={{ pg_work_mem }}
+          PG_MAINTENANCE_WORK_MEM=64MB
+          PG_EFFECTIVE_CACHE_SIZE={{ pg_effective_cache_size }}
+          S3_BUCKET={{ s3_bucket }}
+          S3_PREFIX={{ s3_prefix }}
+      no_log: true
+
+    - name: Levantar contenedores Postgres DW y Metabase
+      ansible.builtin.command: docker compose up -d
+      args:
+        chdir: "{{ app_dir }}/infra/docker"
+      become_user: "{{ app_user }}"
+
+    - name: Configurar cron semanal de hidratación Bronze desde S3 (opcional)
+      ansible.builtin.cron:
+        name: "Hydrate Olist Bronze from S3"
+        user: "{{ app_user }}"
+        minute: "15"
+        hour: "4"
+        weekday: "0"
+        job: "{{ app_dir }}/scripts/hydrate_bronze_from_s3.sh >> /home/{{ app_user }}/hydrate_bronze.log 2>&1"
+      when: enable_hydrate_cron and (s3_bucket | length > 0)

@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+# 1. Crear archivo swap para que Postgres + Metabase corran estables en t3.micro
+SWAP_GB="${swap_gb}"
+if [ "$SWAP_GB" -gt 0 ] && [ ! -f /swapfile ]; then
+  fallocate -l "$${SWAP_GB}G" /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  grep -qxF '/swapfile none swap sw 0 0' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  sysctl -w vm.swappiness=20
+  echo 'vm.swappiness=20' > /etc/sysctl.d/99-swap.conf
+fi
+
+# 2. Instalar dependencias base, Docker Engine + Compose plugin y AWS CLI
+apt-get update -qq
+apt-get install -y -qq ca-certificates curl gnupg git unzip python3 jq
+
+install -m 0755 -d /etc/apt/keyrings
+if [ ! -f /etc/apt/keyrings/docker.asc ]; then
+  curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  chmod a+r /etc/apt/keyrings/docker.asc
+fi
+
+echo \
+  "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \
+  $(. /etc/os-release && echo "$VERSION_CODENAME") stable" > /etc/apt/sources.list.d/docker.list
+
+apt-get update -qq
+apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+usermod -aG docker ubuntu
+systemctl enable --now docker
+
+if ! command -v aws >/dev/null 2>&1; then
+  curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+  unzip -q /tmp/awscliv2.zip -d /tmp
+  /tmp/aws/install
+  rm -rf /tmp/aws /tmp/awscliv2.zip
+fi
+
+# 3. Clonar el repositorio y dejar preparado infra/docker/.env.example
+APP_DIR="/home/ubuntu/tpi-bootcamp-devlight-5.0"
+if [ ! -d "$APP_DIR" ]; then
+  sudo -u ubuntu git clone "${git_repo_url}" "$APP_DIR"
+fi
+
+cat > /home/ubuntu/AWS_ENV_INFO.txt <<EOF
+S3_BUCKET=${s3_bucket}
+S3_PREFIX=${s3_prefix}
+REPO_DIR=$APP_DIR
+NEXT_STEPS:
+  1. cd $APP_DIR/infra/docker && cp .env.example .env && nano .env (completar DW_POSTGRES_PASSWORD y S3_BUCKET=${s3_bucket})
+  2. docker compose up -d
+  3. cd $APP_DIR && ./scripts/hydrate_bronze_from_s3.sh
+EOF
+chown ubuntu:ubuntu /home/ubuntu/AWS_ENV_INFO.txt

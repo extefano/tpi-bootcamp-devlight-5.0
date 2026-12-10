@@ -11,7 +11,29 @@ __pycache__/
 # Downloaded / temporary datasets
 data/
 *.csv
+*.csv.gz
 *.zip
 *.dump
 *.sql.gz
 !olist/*.sql
+
+# Lambda build artifacts
+lambda/dist/
+
+# Docker local data & env
+infra/docker/pgdata/
+infra/docker/.env
+
+# Terraform
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/*.tfvars
+!infra/terraform/terraform.tfvars.example
+infra/terraform/crash.log
+
+# Ansible local inventory & secrets
+infra/ansible/inventory.ini
+infra/ansible/group_vars/all/vault.yml
+*.pem
+

@@ -1,0 +1,26 @@
+# Copiar este archivo a `terraform.tfvars` (ignorado por Git) y completar los valores reales.
+# NUNCA commitear `terraform.tfvars` con contraseñas o DSN reales.
+
+aws_region   = "us-east-2"
+project_name = "tpi-olist"
+environment  = "dev"
+
+# Bucket S3 (debe ser globalmente único en todo AWS; cambiá el sufijo)
+s3_bucket_name = "tpi-olist-bronze-equipo5-2026"
+s3_prefix      = "bronze"
+
+# DSN de solo lectura en Supabase (rol olist_ro creado con sql/00_supabase_readonly_role.sql)
+olist_ro_dsn      = "postgresql://olist_ro.fmngvbdeynepyptvoboz:<PASSWORD_RO>@aws-0-us-east-2.pooler.supabase.com:5432/postgres?sslmode=require"
+include_marketing = false
+
+# Instancia EC2:
+# - Desarrollo Free Tier ($0): "t3.micro" con create_swap_gb = 2
+# - Entrega / Demo (2 GB RAM): "t3.small" con create_swap_gb = 1
+ec2_instance_type = "t3.micro"
+create_swap_gb    = 2
+ec2_key_name      = "tpi-olist-key"
+allowed_ssh_cidr  = "TU_IP_PUBLICA/32"
+
+# Zero-Spend Budget obligatorio (alertas real + forecast > $0.00)
+create_zero_spend_budget = true
+budget_alert_emails      = ["tu-email@ejemplo.com"]

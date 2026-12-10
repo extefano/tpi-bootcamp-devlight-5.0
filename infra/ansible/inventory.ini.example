@@ -1,0 +1,6 @@
+# Copiar a `inventory.ini` (ignorado por Git) y reemplazar por la IP pública y ruta a tu .pem
+[dw_hosts]
+olist-ec2 ansible_host=TU_IP_PUBLICA_EC2 ansible_user=ubuntu ansible_ssh_private_key_file=~/.ssh/tpi-olist-key.pem
+
+[dw_hosts:vars]
+ansible_python_interpreter=/usr/bin/python3

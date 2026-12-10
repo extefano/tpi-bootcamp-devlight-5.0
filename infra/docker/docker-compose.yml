@@ -1,0 +1,57 @@
+services:
+  postgres-dw:
+    image: postgres:16-alpine
+    container_name: olist-postgres-dw
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DW_POSTGRES_USER:-olist_dw}
+      POSTGRES_PASSWORD: ${DW_POSTGRES_PASSWORD:?Definir DW_POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${DW_POSTGRES_DB:-olist_dw}
+      TZ: America/Argentina/Buenos_Aires
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_buffers=${PG_SHARED_BUFFERS:-128MB}"
+      - "-c"
+      - "work_mem=${PG_WORK_MEM:-8MB}"
+      - "-c"
+      - "maintenance_work_mem=${PG_MAINTENANCE_WORK_MEM:-64MB}"
+      - "-c"
+      - "effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-256MB}"
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+    # IMPORTANTE: NO exponemos 5432 al host público por seguridad.
+    # Metabase y los scripts locales se conectan por la red interna Docker (olist-net).
+    networks:
+      - olist-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DW_POSTGRES_USER:-olist_dw} -d ${DW_POSTGRES_DB:-olist_dw}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  metabase-app:
+    image: metabase/metabase:latest
+    container_name: olist-metabase
+    restart: unless-stopped
+    depends_on:
+      postgres-dw:
+        condition: service_healthy
+    ports:
+      - "${METABASE_PORT:-4000}:3000"
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: ${MB_DB_NAME:-metabase_app}
+      MB_DB_PORT: 5432
+      MB_DB_USER: ${DW_POSTGRES_USER:-olist_dw}
+      MB_DB_PASS: ${DW_POSTGRES_PASSWORD:?Definir DW_POSTGRES_PASSWORD en .env}
+      MB_DB_HOST: postgres-dw
+      JAVA_TIMEZONE: America/Argentina/Buenos_Aires
+      JAVA_OPTS: ${METABASE_JAVA_OPTS:--Xmx512m}
+    networks:
+      - olist-net
+
+networks:
+  olist-net:
+    driver: bridge

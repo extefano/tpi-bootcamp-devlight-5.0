@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instructivo AWS ClickOps → IaC · TPI Olist (Medallion ELT + Metabase)</title>
+  <style>
+    :root {
+      --bg-page: #F7FAF9;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F2F7F5;
+      --bg-code: #F3F7F5;
+      --bg-code-bar: #E8F1ED;
+      --mint-soft: #E8F8F2;
+      --mint-border: #B5E6D3;
+      --mint-main: #129E73;
+      --mint-dark: #0B6B4D;
+      --warn-soft: #FEF8EC;
+      --warn-border: #F2D28B;
+      --warn-text: #7A4F01;
+      --text-main: #182320;
+      --text-body: #3E4E49;
+      --text-muted: #697B75;
+      --border: #E2ECE8;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow-sm: 0 1px 3px rgba(18, 45, 36, 0.04), 0 4px 14px rgba(18, 45, 36, 0.03);
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-body);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+
+    @media (min-width: 640px) {
+      .container {
+        padding: 44px 32px 80px;
+      }
+    }
+
+    /* Hero */
+    .hero {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--mint-main);
+      border-radius: var(--radius-lg);
+      padding: 26px 22px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 22px;
+    }
+
+    @media (min-width: 640px) {
+      .hero {
+        padding: 34px 34px 30px;
+      }
+    }
+
+    .eyebrow {
+      display: inline-block;
+      background: var(--mint-soft);
+      color: var(--mint-dark);
+      border: 1px solid var(--mint-border);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      color: var(--text-main);
+      font-size: 25px;
+      line-height: 1.25;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    @media (min-width: 640px) {
+      h1 { font-size: 30px; }
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--text-body);
+      font-size: 15.5px;
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      margin-top: 18px;
+      padding: 12px 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #DFECE7;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--mint-main), #16B886);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .nav-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .nav-pill {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-main);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-pill:hover {
+      background: var(--mint-soft);
+      border-color: var(--mint-border);
+      color: var(--mint-dark);
+    }
+
+    /* Sections & Cards */
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+
+    @media (min-width: 640px) {
+      .section-card { padding: 30px 32px; }
+    }
+
+    .section-card.featured {
+      border-color: var(--mint-border);
+      box-shadow: 0 2px 6px rgba(18, 158, 115, 0.06), 0 8px 24px rgba(18, 158, 115, 0.05);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .step-badge {
+      flex-shrink: 0;
+      min-width: 32px;
+      height: 32px;
+      padding: 0 8px;
+      border-radius: 8px;
+      background: var(--mint-soft);
+      border: 1px solid var(--mint-border);
+      color: var(--mint-dark);
+      font-weight: 700;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-badge.solid {
+      background: var(--mint-main);
+      border-color: var(--mint-main);
+      color: #FFFFFF;
+    }
+
+    h2 {
+      margin: 0;
+      color: var(--text-main);
+      font-size: 19px;
+      line-height: 1.3;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    h3 {
+      margin: 20px 0 8px;
+      color: var(--text-main);
+      font-size: 15.5px;
+      font-weight: 650;
+    }
+
+    p { margin: 0 0 12px; }
+    p:last-child { margin-bottom: 0; }
+
+    ul, ol {
+      margin: 8px 0 14px;
+      padding-left: 20px;
+    }
+
+    li { margin-bottom: 7px; }
+    li:last-child { margin-bottom: 0; }
+
+    strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    code {
+      font-family: "JetBrains Mono", "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+      font-size: 0.87em;
+      background: var(--bg-subtle);
+      color: var(--mint-dark);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
+      word-break: break-word;
+    }
+
+    /* Callouts */
+    .callout {
+      background: var(--mint-soft);
+      border-left: 3px solid var(--mint-main);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 12px 15px;
+      margin: 14px 0;
+      font-size: 14.5px;
+      color: var(--text-main);
+    }
+
+    .callout strong { color: var(--mint-dark); }
+
+    .callout.warn {
+      background: var(--warn-soft);
+      border-left-color: #D99B26;
+      color: var(--warn-text);
+    }
+
+    .callout.warn strong { color: #5E3C00; }
+
+    /* Flow chips */
+    .arch-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 14px 0 16px;
+      padding: 12px 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .arch-step {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .arch-step.accent {
+      background: var(--mint-soft);
+      border-color: var(--mint-border);
+      color: var(--mint-dark);
+    }
+
+    .arch-arrow {
+      color: var(--mint-main);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    /* Click path pill */
+    .click-path {
+      display: inline-block;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--mint-dark);
+      margin-bottom: 10px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 12px 0 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      background: #FFFFFF;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    /* Code boxes */
+    .code-box {
+      margin: 12px 0 16px;
+      border: 1px solid #D8E6E0;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--bg-code);
+    }
+
+    .code-box:last-child { margin-bottom: 0; }
+
+    .code-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-code-bar);
+      border-bottom: 1px solid #D8E6E0;
+      padding: 7px 12px;
+    }
+
+    .code-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .copy-btn {
+      appearance: none;
+      border: 1px solid var(--mint-border);
+      background: #FFFFFF;
+      color: var(--mint-dark);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .copy-btn:hover {
+      background: var(--mint-main);
+      border-color: var(--mint-main);
+      color: #FFFFFF;
+    }
+
+    .copy-btn.copied {
+      background: var(--mint-dark);
+      border-color: var(--mint-dark);
+      color: #FFFFFF;
+    }
+
+    pre {
+      margin: 0;
+      padding: 14px 15px;
+      overflow-x: auto;
+      font-family: "JetBrains Mono", "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #1A2A25;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: inherit;
+      font-size: inherit;
+    }
+
+    /* Two-column grid */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    @media (min-width: 660px) {
+      .two-col { grid-template-columns: 1fr 1fr; }
+    }
+
+    .mini-panel {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .mini-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--mint-soft);
+      color: var(--mint-dark);
+      border: 1px solid var(--mint-border);
+    }
+
+    /* Interactive checklist */
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      margin-top: 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .check-item:hover {
+      border-color: var(--mint-border);
+      background: var(--mint-soft);
+    }
+
+    .check-item.checked {
+      background: var(--mint-soft);
+      border-color: var(--mint-border);
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin-top: 2px;
+      accent-color: var(--mint-main);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .check-item span {
+      font-size: 14px;
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+
+    <!-- HERO -->
+    <header class="hero">
+      <span class="eyebrow">TPI Bootcamp Devlight 5.0 · Guía AWS ClickOps → IaC</span>
+      <h1>Despliegue en AWS: Zero-Spend Budget, S3, IAM, Lambda y EC2 + Metabase</h1>
+      <p class="subtitle">
+        Instructivo paso a paso para levantar la arquitectura <strong>Medallion ELT (Bronze → Silver → Gold)</strong> en una cuenta gratuita de AWS sin sorpresas en la factura, y luego replicarla en minutos con <strong>Terraform + Ansible</strong>.
+      </p>
+
+      <div class="arch-flow" aria-label="Flujo de arquitectura">
+        <span class="arch-step accent">0. Zero-Spend Budget ($0)</span>
+        <span class="arch-arrow">→</span>
+        <span class="arch-step">1. Supabase RO</span>
+        <span class="arch-arrow">→</span>
+        <span class="arch-step">2. AWS S3</span>
+        <span class="arch-arrow">→</span>
+        <span class="arch-step">3. AWS IAM</span>
+        <span class="arch-arrow">→</span>
+        <span class="arch-step">4. AWS Lambda</span>
+        <span class="arch-arrow">→</span>
+        <span class="arch-step accent">5. EC2 + Docker + Metabase</span>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-top">
+          <span>Progreso del despliegue ClickOps</span>
+          <span id="progress-label">0 / 7 pasos completados</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <nav class="nav-pills" aria-label="Navegación rápida">
+        <a class="nav-pill" href="#paso-0">Paso 0 · Zero-Spend Budget</a>
+        <a class="nav-pill" href="#paso-1">Paso 1 · Supabase RO</a>
+        <a class="nav-pill" href="#paso-2">Paso 2 · S3 Bronze</a>
+        <a class="nav-pill" href="#paso-3">Paso 3 · IAM Roles</a>
+        <a class="nav-pill" href="#paso-4">Paso 4 · Lambda</a>
+        <a class="nav-pill" href="#paso-5">Paso 5 · EC2 + Docker</a>
+        <a class="nav-pill" href="#paso-6">Paso 6 · Escalar y IaC</a>
+      </nav>
+    </header>
+
+    <!-- RESUMEN DE COSTOS -->
+    <section class="section-card">
+      <div class="section-header">
+        <span class="step-badge">$0</span>
+        <h2>Reglas de oro para mantener la cuenta en $0.00 (Free Tier)</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Recurso</th>
+              <th>Configuración elegida</th>
+              <th>Costo estimado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Región AWS</strong></td>
+              <td><code>us-east-2</code> (Ohio) — misma región del pooler de Supabase</td>
+              <td>$0 (menor latencia)</td>
+            </tr>
+            <tr>
+              <td><strong>AWS Budgets</strong></td>
+              <td>Zero-Spend Budget (alertas gasto <strong>actual y forecast</strong> &gt; $0.00)</td>
+              <td><strong>$0</strong> (hasta 2 budgets gratis)</td>
+            </tr>
+            <tr>
+              <td><strong>AWS S3</strong></td>
+              <td>1 bucket privado, 9 archivos <code>.csv.gz</code> (~35 MB totales)</td>
+              <td><strong>$0</strong> (5 GB Free Tier)</td>
+            </tr>
+            <tr>
+              <td><strong>AWS Lambda</strong></td>
+              <td>Python 3.12, <strong>fuera de VPC</strong> (sin NAT Gateway)</td>
+              <td><strong>$0</strong> (Always Free: 1M req/mes)</td>
+            </tr>
+            <tr>
+              <td><strong>AWS EC2 (Desarrollo)</strong></td>
+              <td>1 sola <code>t3.micro</code> (1 GB RAM + <strong>2 GB swap</strong>, disco 20 GB gp3)</td>
+              <td><strong>$0</strong> (750 h/mes compartidas)</td>
+            </tr>
+            <tr>
+              <td><strong>AWS EC2 (Entrega/Demo)</strong></td>
+              <td>Subir la misma instancia a <code>t3.small</code> (2 GB RAM) solo para la demo</td>
+              <td>$0 con créditos Free Plan, o ~USD 0.50/día solo durante la entrega</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <strong>Nunca hagas esto en Free Tier:</strong> no pongas Lambda dentro de una VPC con NAT Gateway (~USD 32/mes), no crees un Load Balancer ALB (~USD 16+/mes), no dejes Elastic IPs sin asociar y no prendas 2 EC2 en simultáneo 24/7 en la misma cuenta.
+      </div>
+    </section>
+
+    <!-- PASO 0 -->
+    <section class="section-card featured" id="paso-0">
+      <div class="section-header">
+        <span class="step-badge solid">0</span>
+        <h2>Paso 0 (Obligatorio): Configurar el Zero-Spend Budget en AWS</h2>
+      </div>
+      <p><strong>Hacé este paso antes de crear S3, Lambda o EC2.</strong> Te asegura recibir un correo apenas tu gasto real o proyectado (<em>forecast</em>) supere los $0.00.</p>
+      <div class="click-path">AWS Console → Billing and Cost Management → Budgets and Planning → Budgets → Create budget</div>
+      <ol>
+        <li>En <strong>Budget setup</strong>, elegí <strong>Use a template (simplified)</strong>.</li>
+        <li>Seleccioná la plantilla <strong>Zero spend budget</strong>.</li>
+        <li>Dejá el nombre <code>My Zero-Spend Budget</code> (presupuesto de $1.00 con umbral de alerta a $0.01) y cargá tu email (podés agregar los correos del equipo separados por coma).</li>
+        <li>Hacé clic en <strong>Create budget</strong>.</li>
+        <li><strong>Plus recomendado (sigue siendo $0):</strong> entrá al budget recién creado → <strong>Edit</strong> → sección <strong>Alerts</strong> → agregá una segunda alerta con Trigger <strong>Forecasted</strong> &gt; <code>1%</code> ($0.01) para enterarte incluso antes de que se consolide un cargo.</li>
+      </ol>
+      <div class="callout">
+        <strong>Verificación:</strong> en <em>Billing and Cost Management → Budgets → Overview</em> debés ver <code>My Zero-Spend Budget</code> con <strong>Thresholds: OK</strong>, <strong>Health status: Healthy</strong> y <strong>Forecasted: $0.00</strong>.
+      </div>
+      <label class="check-item" data-step="step-0">
+        <input type="checkbox" />
+        <span>Paso 0 completado: Zero-Spend Budget activo y Healthy en AWS Billing.</span>
+      </label>
+    </section>
+
+    <!-- PASO 1 -->
+    <section class="section-card" id="paso-1">
+      <div class="section-header">
+        <span class="step-badge">1</span>
+        <h2>Paso 1: Crear el rol de solo lectura <code>olist_ro</code> en Supabase</h2>
+      </div>
+      <p>Lambda nunca debe usar el usuario administrador <code>postgres</code>. Creamos un usuario dedicado <code>olist_ro</code> que solo puede hacer <code>SELECT</code> sobre las 9 tablas de <code>ecommerce</code> (con políticas RLS explícitas, ya que todas las tablas tienen RLS activado).</p>
+      <div class="click-path">Supabase Dashboard (fmngvbdeynepyptvoboz) → SQL Editor → New query</div>
+      <p>Copiá el script completo de <code>sql/00_supabase_readonly_role.sql</code>, reemplazá <code>&lt;CAMBIAR_PASSWORD_SEGURA&gt;</code> por una contraseña alfanumérica robusta y ejecutalo:</p>
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-label">SQL · Supabase SQL Editor (sql/00_supabase_readonly_role.sql)</span>
+          <button class="copy-btn" type="button" data-target="code-supa-ro">Copiar</button>
+        </div>
+        <pre id="code-supa-ro"><code>DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'olist_ro') THEN
+        CREATE ROLE olist_ro LOGIN PASSWORD '&lt;CAMBIAR_PASSWORD_SEGURA&gt;';
+    END IF;
+END $$;
+
+REVOKE CREATE ON SCHEMA public FROM olist_ro;
+GRANT USAGE ON SCHEMA ecommerce TO olist_ro;
+GRANT SELECT ON ALL TABLES IN SCHEMA ecommerce TO olist_ro;
+
+DO $$
+DECLARE tbl TEXT;
+BEGIN
+    FOREACH tbl IN ARRAY ARRAY[
+        'clientes','geolocalizacion','traduccion_categorias_producto',
+        'productos','vendedores','pedidos','items_pedido','pagos_pedido','resenas_pedido'
+    ] LOOP
+        EXECUTE format('DROP POLICY IF EXISTS allow_olist_ro_select ON ecommerce.%I;', tbl);
+        EXECUTE format('CREATE POLICY allow_olist_ro_select ON ecommerce.%I FOR SELECT TO olist_ro USING (true);', tbl);
+    END LOOP;
+END $$;</code></pre>
+      </div>
+      <p>Armá y guardá en un lugar seguro tu connection string <code>OLIST_RO_DSN</code> (Session Pooler, puerto <code>5432</code>):</p>
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-label">Formato de OLIST_RO_DSN para AWS Lambda</span>
+          <button class="copy-btn" type="button" data-target="code-dsn">Copiar</button>
+        </div>
+        <pre id="code-dsn"><code>postgresql://olist_ro.fmngvbdeynepyptvoboz:&lt;PASSWORD_RO&gt;@aws-0-us-east-2.pooler.supabase.com:5432/postgres?sslmode=require</code></pre>
+      </div>
+      <label class="check-item" data-step="step-1">
+        <input type="checkbox" />
+        <span>Paso 1 completado: rol <code>olist_ro</code> creado y políticas RLS de solo lectura aplicadas en Supabase.</span>
+      </label>
+    </section>
+
+    <!-- PASO 2 -->
+    <section class="section-card" id="paso-2">
+      <div class="section-header">
+        <span class="step-badge">2</span>
+        <h2>Paso 2: Crear el Bucket S3 privado para Capa Bronze</h2>
+      </div>
+      <div class="click-path">AWS Console (Región: us-east-2 Ohio) → S3 → Buckets → Create bucket</div>
+      <ol>
+        <li><strong>AWS Region:</strong> verificá arriba a la derecha que diga <strong>US East (Ohio) <code>us-east-2</code></strong>.</li>
+        <li><strong>Bucket name:</strong> elegí un nombre globalmente único, por ejemplo <code>tpi-olist-bronze-equipo5-2026</code>.</li>
+        <li><strong>Block Public Access settings:</strong> dejá tildado <strong>Block all public access</strong> (nunca público).</li>
+        <li><strong>Default encryption:</strong> <strong>SSE-S3</strong> (cifrado administrado por Amazon S3, costo $0).</li>
+        <li>Clic en <strong>Create bucket</strong>.</li>
+        <li><em>(Opcional recomendado)</em> Entrá al bucket → <strong>Management → Create lifecycle rule</strong> → Prefix <code>bronze/</code> → <strong>Expire current versions after 30 days</strong> para mantener el almacenamiento siempre en pocos MB.</li>
+      </ol>
+      <label class="check-item" data-step="step-2">
+        <input type="checkbox" />
+        <span>Paso 2 completado: bucket S3 privado creado en <code>us-east-2</code> con Block Public Access activado.</span>
+      </label>
+    </section>
+
+    <!-- PASO 3 -->
+    <section class="section-card" id="paso-3">
+      <div class="section-header">
+        <span class="step-badge">3</span>
+        <h2>Paso 3: Crear Policies y Roles IAM (Mínimo Privilegio)</h2>
+      </div>
+      <p>Usamos <strong>IAM Roles</strong> en lugar de Access Keys hardcodeadas: Lambda solo puede <strong>escribir</strong> en S3 y EC2 solo puede <strong>leer</strong> de S3.</p>
+
+      <div class="two-col">
+        <div class="mini-panel">
+          <p class="mini-title">Rol A · Lambda (escritura S3) <span class="tag">PutObject</span></p>
+          <ol>
+            <li><strong>IAM → Policies → Create policy → JSON</strong>: pegá la policy de escritura (reemplazando <code>&lt;TU_BUCKET&gt;</code>) y guardala como <code>OlistBronzeS3WritePolicy</code>.</li>
+            <li><strong>IAM → Roles → Create role → AWS service → Lambda</strong>.</li>
+            <li>Adjuntá <code>AWSLambdaBasicExecutionRole</code> + <code>OlistBronzeS3WritePolicy</code>.</li>
+            <li>Nombralo <code>olist-lambda-bronze-role</code>.</li>
+          </ol>
+        </div>
+        <div class="mini-panel">
+          <p class="mini-title">Rol B · EC2 (lectura S3) <span class="tag">GetObject</span></p>
+          <ol>
+            <li><strong>IAM → Policies → Create policy → JSON</strong>: pegá la policy de lectura (reemplazando <code>&lt;TU_BUCKET&gt;</code>) y guardala como <code>OlistBronzeS3ReadPolicy</code>.</li>
+            <li><strong>IAM → Roles → Create role → AWS service → EC2</strong>.</li>
+            <li>Adjuntá <code>OlistBronzeS3ReadPolicy</code>.</li>
+            <li>Nombralo <code>olist-ec2-dw-role</code> (crea automáticamente el Instance Profile).</li>
+          </ol>
+        </div>
+      </div>
+
+      <h3>JSON 1: <code>OlistBronzeS3WritePolicy</code> (para Lambda)</h3>
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-label">IAM Policy JSON · Escritura Bronze</span>
+          <button class="copy-btn" type="button" data-target="code-iam-write">Copiar</button>
+        </div>
+        <pre id="code-iam-write"><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListBronzeBucket",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": "arn:aws:s3:::&lt;TU_BUCKET&gt;"
+    },
+    {
+      "Sid": "WriteBronzeObjects",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject"],
+      "Resource": "arn:aws:s3:::&lt;TU_BUCKET&gt;/bronze/*"
+    }
+  ]
+}</code></pre>
+      </div>
+
+      <h3>JSON 2: <code>OlistBronzeS3ReadPolicy</code> (para EC2)</h3>
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-label">IAM Policy JSON · Lectura Bronze</span>
+          <button class="copy-btn" type="button" data-target="code-iam-read">Copiar</button>
+        </div>
+        <pre id="code-iam-read"><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListBronzeBucket",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": "arn:aws:s3:::&lt;TU_BUCKET&gt;"
+    },
+    {
+      "Sid": "ReadBronzeObjects",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject"],
+      "Resource": "arn:aws:s3:::&lt;TU_BUCKET&gt;/bronze/*"
+    }
+  ]
+}</code></pre>
+      </div>
+      <label class="check-item" data-step="step-3">
+        <input type="checkbox" />
+        <span>Paso 3 completado: Roles <code>olist-lambda-bronze-role</code> y <code>olist-ec2-dw-role</code> creados con mínimo privilegio.</span>
+      </label>
+    </section>
+
+    <!-- PASO 4 -->
+    <section class="section-card" id="paso-4">
+      <div class="section-header">
+        <span class="step-badge">4</span>
+        <h2>Paso 4: Crear Layer y Función AWS Lambda (Extracción Bronze)</h2>
+      </div>
+
+      <h3>4.1 Generar y subir el Lambda Layer de <code>psycopg[binary]</code></h3>
+      <p>Desde tu PC (o en esta misma VM) corré el script del repo para generar el ZIP compatible con Python 3.12 en Linux <code>x86_64</code>:</p>
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-label">Terminal · Construir Layer ZIP</span>
+          <button class="copy-btn" type="button" data-target="code-layer">Copiar</button>
+        </div>
+        <pre id="code-layer"><code>bash lambda/build_layer.sh
+# Salida: lambda/dist/psycopg-layer-py312-x86_64.zip</code></pre>
+      </div>
+      <div class="click-path">AWS Console (us-east-2) → Lambda → Additional resources → Layers → Create layer</div>
+      <ul>
+        <li><strong>Name:</strong> <code>tpi-olist-psycopg-py312</code></li>
+        <li><strong>Upload a .zip file:</strong> subí <code>psycopg-layer-py312-x86_64.zip</code></li>
+        <li><strong>Compatible architectures:</strong> <code>x86_64</code> · <strong>Compatible runtimes:</strong> <code>Python 3.12</code></li>
+      </ul>
+
+      <h3>4.2 Crear la función Lambda (fuera de VPC)</h3>
+      <div class="click-path">AWS Console (us-east-2) → Lambda → Functions → Create function</div>
+      <ol>
+        <li><strong>Author from scratch</strong> · <strong>Function name:</strong> <code>olist-supabase-to-s3-bronze</code></li>
+        <li><strong>Runtime:</strong> <code>Python 3.12</code> · <strong>Architecture:</strong> <code>x86_64</code></li>
+        <li><strong>Change default execution role → Use an existing role:</strong> elegí <code>olist-lambda-bronze-role</code>.</li>
+        <li><strong>Additional configurations:</strong> dejá <strong>Enable VPC DESACTIVADO</strong> (evita NAT Gateway pago). Clic en <strong>Create function</strong>.</li>
+        <li>En la pestaña <strong>Code</strong>:
+          <ul>
+            <li>Renombrá o reemplazá el archivo por el contenido de <code>lambda/extract_olist_bronze.py</code> y en <strong>Runtime settings → Handler</strong> poné <code>extract_olist_bronze.lambda_handler</code> (o dejá el archivo como <code>lambda_function.py</code> con <code>lambda_function.lambda_handler</code>).</li>
+            <li>Abajo en <strong>Layers → Add a layer → Custom layers</strong>: agregá <code>tpi-olist-psycopg-py312</code>.</li>
+            <li>Clic en <strong>Deploy</strong>.</li>
+          </ul>
+        </li>
+        <li>En <strong>Configuration → General configuration → Edit</strong>: Memory <code>512 MB</code>, Timeout <code>2 min 0 sec</code>.</li>
+        <li>En <strong>Configuration → Environment variables → Edit</strong>, agregá:
+          <ul>
+            <li><code>OLIST_RO_DSN</code> = tu DSN de solo lectura del Paso 1</li>
+            <li><code>S3_BUCKET</code> = nombre de tu bucket del Paso 2</li>
+            <li><code>S3_PREFIX</code> = <code>bronze</code></li>
+            <li><code>INCLUDE_MARKETING</code> = <code>false</code></li>
+          </ul>
+        </li>
+        <li>En la pestaña <strong>Test</strong>: creá un Test Event vacío <code>{}</code> y ejecutá <strong>Test</strong>.</li>
+      </ol>
+      <div class="callout">
+        <strong>Verificación:</strong> la respuesta debe devolver <code>"statusCode": 200</code> con <code>"table_count": 9</code> y <code>"total_rows": 1551698</code>, y en S3 deben aparecer <code>bronze/YYYY-MM-DD/*.csv.gz</code>, <code>manifest.json</code> y <code>bronze/latest.json</code>.
+      </div>
+      <label class="check-item" data-step="step-4">
+        <input type="checkbox" />
+        <span>Paso 4 completado: Lambda ejecutó con éxito y los 9 archivos <code>.csv.gz</code> + <code>manifest.json</code> están en S3.</span>
+      </label>
+    </section>
+
+    <!-- PASO 5 -->
+    <section class="section-card" id="paso-5">
+      <div class="section-header">
+        <span class="step-badge">5</span>
+        <h2>Paso 5: Lanzar EC2 (<code>t3.micro</code> + 2 GB swap) y levantar Docker + Metabase</h2>
+      </div>
+
+      <h3>5.1 Lanzar la instancia en AWS Console</h3>
+      <div class="click-path">AWS Console (us-east-2) → EC2 → Instances → Launch instances</div>
+      <ol>
+        <li><strong>Name:</strong> <code>tpi-olist-dw-metabase</code></li>
+        <li><strong>AMI:</strong> <strong>Ubuntu Server 24.04 LTS (HVM), SSD Volume Type</strong> (64-bit x86, <em>Free tier eligible</em>).</li>
+        <li><strong>Instance type:</strong> <code>t3.micro</code> (<em>Free tier eligible</em>, 1 GB RAM — agregamos 2 GB de swap abajo; para la demo final podés subir a <code>t3.small</code> en 2 minutos).</li>
+        <li><strong>Key pair:</strong> creá uno nuevo (ej. <code>tpi-olist-key</code>, RSA, <code>.pem</code>) y guardá el archivo descargado.</li>
+        <li><strong>Network settings → Create security group</strong> (<code>olist-dw-metabase-sg</code>):
+          <ul>
+            <li>Regla 1: <strong>SSH (puerto 22)</strong> → Source: <strong>My IP</strong>.</li>
+            <li>Regla 2: <strong>Custom TCP (puerto 4000)</strong> → Source: <code>0.0.0.0/0</code> (acceso web a Metabase).</li>
+            <li><strong>NO abrir puerto 5432</strong>: Postgres vive solo en la red interna Docker.</li>
+          </ul>
+        </li>
+        <li><strong>Configure storage:</strong> <code>20 GiB</code> tipo <code>gp3</code> (hasta 30 GiB entra en Free Tier).</li>
+        <li><strong>Advanced details → IAM instance profile:</strong> elegí <strong><code>olist-ec2-dw-role</code></strong> (clave para descargar de S3 sin access keys).</li>
+        <li>Clic en <strong>Launch instance</strong> y anotá la <strong>Public IPv4 address</strong>.</li>
+      </ol>
+
+      <h3>5.2 Conectarte por SSH y preparar Swap + Docker + AWS CLI</h3>
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-label">Tu PC · Conectar por SSH</span>
+          <button class="copy-btn" type="button" data-target="code-ssh">Copiar</button>
+        </div>
+        <pre id="code-ssh"><code>chmod 400 tpi-olist-key.pem
+ssh -i tpi-olist-key.pem ubuntu@&lt;IP_PUBLICA_EC2&gt;</code></pre>
+      </div>
+
+      <p>Una vez adentro de la EC2, ejecutá este bloque (crea 2 GB de swap, instala Docker Engine + Compose + AWS CLI v2 y clona el repo):</p>
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-label">EC2 Ubuntu · Bootstrap inicial (copiar y pegar)</span>
+          <button class="copy-btn" type="button" data-target="code-ec2-init">Copiar</button>
+        </div>
+        <pre id="code-ec2-init"><code># 1. Swap de 2 GB (estabilidad para Postgres + Metabase en t3.micro)
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+sudo sysctl -w vm.swappiness=20
+
+# 2. Docker Engine + Compose plugin + utilidades
+sudo apt-get update -qq && sudo apt-get install -y -qq ca-certificates curl gnupg git unzip python3 jq
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt-get update -qq && sudo apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker "$USER"
+
+# 3. AWS CLI v2
+curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+unzip -q /tmp/awscliv2.zip -d /tmp && sudo /tmp/aws/install && rm -rf /tmp/aws /tmp/awscliv2.zip
+
+# 4. Clonar repositorio y aplicar grupo docker (o reconectá SSH)
+git clone https://github.com/extefano/tpi-bootcamp-devlight-5.0.git
+newgrp docker</code></pre>
+      </div>
+
+      <h3>5.3 Levantar Postgres DW + Metabase e hidratar <code>bronze</code> desde S3</h3>
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-label">EC2 Ubuntu · Docker Compose + Pull S3 → Postgres Bronze</span>
+          <button class="copy-btn" type="button" data-target="code-ec2-up">Copiar</button>
+        </div>
+        <pre id="code-ec2-up"><code>cd ~/tpi-bootcamp-devlight-5.0/infra/docker
+cp .env.example .env
+nano .env   # Completá DW_POSTGRES_PASSWORD y S3_BUCKET=&lt;TU_BUCKET&gt;
+
+# Levantar Postgres DW (red interna) y Metabase (:4000)
+docker compose up -d
+docker compose ps
+
+# Verificar IAM Instance Profile (sin aws configure ni access keys!)
+aws s3 ls s3://&lt;TU_BUCKET&gt;/bronze/
+
+# Hidratar las 9 tablas del schema bronze y validar conteos contra manifest.json
+cd ~/tpi-bootcamp-devlight-5.0
+chmod +x scripts/hydrate_bronze_from_s3.sh
+./scripts/hydrate_bronze_from_s3.sh</code></pre>
+      </div>
+
+      <div class="callout">
+        <strong>Verificación final:</strong> esperá 2–3 minutos en el primer arranque de Metabase en <code>t3.micro</code> y abrí <code>http://&lt;IP_PUBLICA_EC2&gt;:4000</code> en tu navegador. Al configurar la fuente de datos en Metabase, usá <strong>Host:</strong> <code>postgres-dw</code>, <strong>Port:</strong> <code>5432</code>, <strong>Database:</strong> <code>olist_dw</code>.
+      </div>
+      <label class="check-item" data-step="step-5">
+        <input type="checkbox" />
+        <span>Paso 5 completado: <code>hydrate_bronze_from_s3.sh</code> verificó las 9 tablas y Metabase responde en <code>:4000</code>.</span>
+      </label>
+    </section>
+
+    <!-- PASO 6 -->
+    <section class="section-card" id="paso-6">
+      <div class="section-header">
+        <span class="step-badge">6</span>
+        <h2>Paso 6: Higiene de costos, escalado para la entrega y réplica con IaC</h2>
+      </div>
+
+      <h3>6.1 Subir de <code>t3.micro</code> a <code>t3.small</code> para la entrega (en 2 minutos, sin perder datos)</h3>
+      <ol>
+        <li>En <strong>EC2 → Instances</strong>, seleccioná tu instancia → <strong>Instance state → Stop instance</strong>.</li>
+        <li>Una vez detenida: <strong>Actions → Instance settings → Change instance type → <code>t3.small</code> → Apply</strong>.</li>
+        <li>Volvé a iniciar con <strong>Start instance</strong>.</li>
+        <li>En <code>infra/docker/.env</code>, descomentá el <strong>Perfil B (<code>t3.small</code>)</strong> (<code>METABASE_JAVA_OPTS=-Xmx900m</code>, <code>PG_SHARED_BUFFERS=256MB</code>) y corré <code>docker compose up -d</code>. Tus datos en <code>./pgdata</code> y dashboards de Metabase quedan intactos.</li>
+      </ol>
+
+      <h3>6.2 Replicar todo en otra cuenta AWS con Terraform + Ansible</h3>
+      <p>Si el día de mañana necesitás levantar este mismo entorno desde cero en la cuenta de otro integrante del equipo (sin repetir ningún click):</p>
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-label">Terraform · Levantar S3 + Budgets + IAM + Lambda + EC2</span>
+          <button class="copy-btn" type="button" data-target="code-tf">Copiar</button>
+        </div>
+        <pre id="code-tf"><code># 1. Generar el Layer ZIP de psycopg[binary]
+bash lambda/build_layer.sh
+
+# 2. Configurar variables locales (nunca se commitean)
+cd infra/terraform
+cp terraform.tfvars.example terraform.tfvars
+# Editar terraform.tfvars con tu bucket único, olist_ro_dsn, keypair, IP/32 y email
+
+# 3. Aprovisionar toda la nube AWS en minutos
+terraform init
+terraform plan
+terraform apply
+
+# (Opcional) Configurar o actualizar el stack Docker/swap en cualquier VM Linux con Ansible:
+# DW_POSTGRES_PASSWORD="TuPassword2026" S3_BUCKET="&lt;TU_BUCKET&gt;" \
+#   ansible-playbook -i infra/ansible/inventory.ini infra/ansible/playbook.yml</code></pre>
+      </div>
+
+      <label class="check-item" data-step="step-6">
+        <input type="checkbox" />
+        <span>Paso 6 revisado: conozco cómo detener la EC2 fuera de uso, escalar a <code>t3.small</code> para la entrega y replicar con Terraform + Ansible.</span>
+      </label>
+    </section>
+
+    <footer class="footer">
+      Repositorio <code>extefano/tpi-bootcamp-devlight-5.0</code> · Trabajo Práctico Integrador · Issue #2
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      /* Copy buttons */
+      function copyText(text, btn) {
+        var original = btn.getAttribute("data-label") || btn.textContent;
+        btn.setAttribute("data-label", original);
+
+        function markCopied() {
+          btn.textContent = "¡Copiado!";
+          btn.classList.add("copied");
+          setTimeout(function () {
+            btn.textContent = original;
+            btn.classList.remove("copied");
+          }, 1800);
+        }
+
+        function fallbackCopy() {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.top = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); markCopied(); } catch (e) {}
+          document.body.removeChild(ta);
+        }
+
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(markCopied).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      }
+
+      var buttons = document.querySelectorAll(".copy-btn");
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].addEventListener("click", function () {
+          var targetId = this.getAttribute("data-target");
+          var el = targetId ? document.getElementById(targetId) : null;
+          if (el) copyText(el.textContent, this);
+        });
+      }
+
+      /* Interactive persistent checklist */
+      var STORAGE_KEY = "tpi_olist_aws_clickops_progress_v1";
+      var saved = {};
+      try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch (e) {}
+
+      var items = document.querySelectorAll(".check-item[data-step]");
+      var fill = document.getElementById("progress-fill");
+      var label = document.getElementById("progress-label");
+
+      function updateProgress() {
+        var done = 0;
+        for (var j = 0; j < items.length; j++) {
+          var cb = items[j].querySelector("input[type='checkbox']");
+          if (cb && cb.checked) {
+            done++;
+            items[j].classList.add("checked");
+          } else {
+            items[j].classList.remove("checked");
+          }
+        }
+        var pct = items.length ? Math.round((done / items.length) * 100) : 0;
+        if (fill) fill.style.width = pct + "%";
+        if (label) label.textContent = done + " / " + items.length + " pasos completados";
+      }
+
+      for (var k = 0; k < items.length; k++) {
+        (function (item) {
+          var step = item.getAttribute("data-step");
+          var cb = item.querySelector("input[type='checkbox']");
+          if (!cb) return;
+          if (saved[step]) cb.checked = true;
+          cb.addEventListener("change", function () {
+            saved[step] = cb.checked;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch (e) {}
+            updateProgress();
+          });
+        })(items[k]);
+      }
+
+      updateProgress();
+    })();
+  </script>
+</body>
+</html>
