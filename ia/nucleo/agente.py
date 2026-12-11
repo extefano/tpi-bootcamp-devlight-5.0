@@ -70,6 +70,35 @@ def _mensajes_historial(historial: list[Resultado]) -> list[dict[str, Any]]:
     return mensajes
 
 
+def categorias_repetidas(sql: str, columnas: list[str], filas: list[tuple[Any, ...]]) -> str | None:
+    """Control semántico sobre el RESULTADO: en una consulta agregada, la combinación de
+    columnas no numéricas (las 'categorías') no debería repetirse. Si se repite, casi
+    siempre es un GROUP BY con una columna de más (ej. agrupar por día y mostrar el mes)."""
+    if "group by" not in sql.lower() or len(filas) < 2:
+        return None
+    idx = [
+        i
+        for i, _ in enumerate(columnas)
+        if not all(isinstance(f[i], (int, float)) and not isinstance(f[i], bool) for f in filas if f[i] is not None)
+    ]
+    if not idx:
+        return None
+    vistos: dict[tuple[Any, ...], int] = {}
+    for f in filas:
+        clave = tuple(f[i] for i in idx)
+        vistos[clave] = vistos.get(clave, 0) + 1
+    repetidas = [(k, n) for k, n in vistos.items() if n > 1]
+    if not repetidas:
+        return None
+    ejemplo, n = repetidas[0]
+    nombres = ", ".join(f"{columnas[i]}={v!r}" for i, v in zip(idx, ejemplo))
+    return (
+        f"El resultado tiene categorías repetidas ({nombres} aparece {n} veces): probablemente "
+        "agrupaste por una columna que no mostrás (por ejemplo fecha_key o un id). Agrupá solo por "
+        "las columnas que se muestran en el resultado."
+    )
+
+
 def _mensaje_error(exc: Exception) -> str:
     if isinstance(exc, psycopg.Error) and getattr(exc, "diag", None) is not None:
         partes = [exc.diag.message_primary or str(exc)]
@@ -114,6 +143,9 @@ def responder(pregunta: str, historial: list[Resultado], cfg: Config, llm: Clien
             columnas, filas, truncado = ejecutar_select(
                 cfg.dsn_dw, sql_final, timeout_s=cfg.timeout_s, max_filas=cfg.max_filas
             )
+            problema = categorias_repetidas(sql_final, columnas, filas)
+            if problema:
+                raise ErrorValidacion(problema)
         except (ErrorValidacion, psycopg.Error) as exc:
             msg = _mensaje_error(exc)
             res.errores_intermedios.append(msg)

@@ -76,6 +76,18 @@ WHERE dep.es_entregado = TRUE AND hp.es_entrega_tardia IS NOT NULL AND hp.puntaj
 GROUP BY hp.es_entrega_tardia ORDER BY hp.es_entrega_tardia;
 ```
 
+Pregunta: En pedidos entregados, ¿cuántos días promedio tarda cada etapa de la entrega?
+```sql
+SELECT ROUND(AVG(hp.dias_aprobacion), 2) AS dias_aprobacion_prom,
+       ROUND(AVG(hp.dias_despacho_vendedor), 2) AS dias_despacho_prom,
+       ROUND(AVG(hp.dias_transito_correo), 2) AS dias_transito_prom,
+       ROUND(AVG(hp.dias_entrega_total), 2) AS dias_entrega_total_prom
+FROM gold.hecho_pedidos hp
+JOIN gold.dim_estado_pedido dep ON dep.estado_pedido_key = hp.estado_pedido_key
+WHERE dep.es_entregado = TRUE;
+```
+(AVG ya ignora los nulos de cada columna: no hace falta filtrar nulos de todas a la vez.)
+
 Pregunta: Tasa de recompra según si la primera entrega fue tardía
 ```sql
 SELECT dc.primera_compra_fue_tardia, COUNT(*) AS clientes_elegibles,
