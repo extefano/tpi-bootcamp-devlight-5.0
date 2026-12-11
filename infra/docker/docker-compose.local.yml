@@ -1,0 +1,7 @@
+# Override solo para desarrollo local: expone PostgreSQL DW en localhost:5432
+# para conectar DBeaver y ejecutar scripts Python desde el host.
+# En EC2/producción usar únicamente `docker-compose.yml` (mantiene :5432 cerrado).
+services:
+  postgres-dw:
+    ports:
+      - "127.0.0.1:5432:5432"

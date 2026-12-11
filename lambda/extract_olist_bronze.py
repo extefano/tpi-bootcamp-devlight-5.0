@@ -70,9 +70,15 @@ def _export_table_gz(
             "WITH (FORMAT csv, HEADER true, DELIMITER ',', QUOTE '\"')"
         )
         with gzip.open(dest_path, mode="wb", compresslevel=6) as gz_file:
+            buf = bytearray()
             with cur.copy(copy_sql) as copy:
                 for chunk in copy:
-                    gz_file.write(bytes(chunk))
+                    buf.extend(chunk)
+                    if len(buf) >= 65536:
+                        gz_file.write(buf)
+                        buf.clear()
+            if buf:
+                gz_file.write(buf)
 
     elapsed_ms = int((time.monotonic() - t0) * 1000)
     size_bytes = dest_path.stat().st_size
@@ -117,6 +123,7 @@ def extract_bronze(
         with psycopg.connect(dsn, autocommit=False) as conn:
             with conn.cursor() as cur:
                 cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;")
+                cur.execute("SET LOCAL statement_timeout = 0;")
 
             for schema, table in tables:
                 filename = f"{table}.csv.gz" if schema == "ecommerce" else f"{schema}__{table}.csv.gz"
