@@ -1,0 +1,22 @@
+# Puerta única del portal Olist Analytics (puerto 80).
+# Pide UNA contraseña compartida (basic auth) y el navegador la recuerda durante la sesión.
+#   /           -> redirige a /portal/
+#   /portal/*   -> app Streamlit (pestañas Dashboards + Asistente IA)
+#   resto       -> Metabase (enlaces públicos embebidos y edición del equipo con su usuario)
+:80 {
+	encode gzip
+
+	basic_auth {
+		{$PORTAL_USER} {$PORTAL_PASSWORD_HASH}
+	}
+
+	redir / /portal/ 302
+
+	handle /portal* {
+		reverse_proxy asistente-ia:8501
+	}
+
+	handle {
+		reverse_proxy metabase-app:3000
+	}
+}
