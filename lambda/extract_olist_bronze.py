@@ -8,6 +8,17 @@ Variables de entorno (Lambda / CLI):
   - S3_BUCKET         : Nombre del bucket S3 de destino (requerido en modo S3)
   - S3_PREFIX         : Prefijo base en S3 (por defecto: "bronze")
   - INCLUDE_MARKETING : "true" para incluir marketing.* (por defecto: "false")
+
+Variables opcionales (solo Lambda — "Trigger + Load" y avisos):
+  - EC2_INSTANCE_ID      : si está definida, al terminar la extracción se envía
+                           por AWS SSM (Run Command) la orden de correr
+                           scripts/orchestrator.py en esa EC2.
+  - EC2_REPO_DIR         : carpeta del repo en la EC2
+                           (por defecto: /home/ubuntu/tpi-bootcamp-devlight-5.0)
+  - TRIGGER_ORCHESTRATOR : "false" para extraer sin disparar la EC2 (por defecto: "true").
+                           El evento puede sobrescribirlo con {"trigger_orchestrator": false}.
+  - SNS_TOPIC_ARN        : si está definida, se publica un aviso cuando la Lambda falla
+                           (el aviso de OK/ERROR del pipeline lo envía orchestrator.py).
 """
 
 from __future__ import annotations
@@ -202,31 +213,90 @@ def extract_bronze(
     return manifest
 
 
+def _publish_sns(subject: str, message: str) -> None:
+    """Publica un aviso en Amazon SNS si SNS_TOPIC_ARN está configurado."""
+    topic_arn = os.environ.get("SNS_TOPIC_ARN", "").strip()
+    if not topic_arn:
+        return
+    try:
+        import boto3
+
+        boto3.client("sns").publish(TopicArn=topic_arn, Subject=subject[:100], Message=message)
+    except Exception as exc:  # pragma: no cover
+        print(f"[WARN] No se pudo enviar SNS: {exc}")
+
+
+def _trigger_orchestrator(s3_bucket: str, s3_prefix: str, snapshot_date: str) -> str | None:
+    """Ordena a la EC2 (vía SSM Run Command) correr el orquestador Medallion.
+
+    No espera a que termine: el aviso de OK/ERROR lo publica orchestrator.py en SNS.
+    """
+    instance_id = os.environ.get("EC2_INSTANCE_ID", "").strip()
+    if not instance_id:
+        return None
+    repo_dir = os.environ.get("EC2_REPO_DIR", "/home/ubuntu/tpi-bootcamp-devlight-5.0")
+    command = (
+        f"sudo -u ubuntu bash -lc 'cd {repo_dir} && .venv/bin/python scripts/orchestrator.py "
+        f"--s3-bucket {s3_bucket} --s3-prefix {s3_prefix} --snapshot-date {snapshot_date}'"
+    )
+    import boto3
+
+    response = boto3.client("ssm").send_command(
+        InstanceIds=[instance_id],
+        DocumentName="AWS-RunShellScript",
+        Comment=f"Olist Medallion ELT - snapshot {snapshot_date}"[:100],
+        TimeoutSeconds=600,
+        Parameters={"commands": [command], "executionTimeout": ["1800"]},
+    )
+    return response["Command"]["CommandId"]
+
+
 def lambda_handler(event: dict[str, Any] | None, context: Any) -> dict[str, Any]:
-    """Entrypoint oficial de AWS Lambda."""
+    """Entrypoint oficial de AWS Lambda: Extract -> S3 -> (SSM) Trigger + Load en EC2."""
     event = event or {}
-    dsn = os.environ.get("OLIST_RO_DSN") or os.environ.get("OLIST_DSN")
-    if not dsn:
-        raise RuntimeError("Falta la variable de entorno OLIST_RO_DSN.")
+    try:
+        dsn = os.environ.get("OLIST_RO_DSN") or os.environ.get("OLIST_DSN")
+        if not dsn:
+            raise RuntimeError("Falta la variable de entorno OLIST_RO_DSN.")
 
-    s3_bucket = event.get("s3_bucket") or os.environ.get("S3_BUCKET")
-    s3_prefix = event.get("s3_prefix") or os.environ.get("S3_PREFIX", "bronze")
-    include_marketing = (
-        bool(event["include_marketing"])
-        if "include_marketing" in event
-        else _is_truthy(os.environ.get("INCLUDE_MARKETING", "false"))
-    )
-    snapshot_date = event.get("snapshot_date")
+        s3_bucket = event.get("s3_bucket") or os.environ.get("S3_BUCKET")
+        s3_prefix = event.get("s3_prefix") or os.environ.get("S3_PREFIX", "bronze")
+        include_marketing = (
+            bool(event["include_marketing"])
+            if "include_marketing" in event
+            else _is_truthy(os.environ.get("INCLUDE_MARKETING", "false"))
+        )
+        snapshot_date = event.get("snapshot_date")
+        trigger = (
+            bool(event["trigger_orchestrator"])
+            if "trigger_orchestrator" in event
+            else _is_truthy(os.environ.get("TRIGGER_ORCHESTRATOR", "true"))
+        )
 
-    manifest = extract_bronze(
-        dsn=dsn,
-        include_marketing=include_marketing,
-        s3_bucket=s3_bucket,
-        s3_prefix=s3_prefix,
-        snapshot_date=snapshot_date,
-    )
-    print(json.dumps(manifest, ensure_ascii=False))
-    return {"statusCode": 200, "body": manifest}
+        manifest = extract_bronze(
+            dsn=dsn,
+            include_marketing=include_marketing,
+            s3_bucket=s3_bucket,
+            s3_prefix=s3_prefix,
+            snapshot_date=snapshot_date,
+        )
+        print(json.dumps(manifest, ensure_ascii=False))
+
+        command_id = None
+        if trigger and s3_bucket:
+            command_id = _trigger_orchestrator(
+                s3_bucket, s3_prefix.strip("/"), manifest["snapshot_date"]
+            )
+            if command_id:
+                print(f"[SSM] Orden enviada a la EC2 (CommandId={command_id})")
+
+        return {"statusCode": 200, "body": manifest, "ssm_command_id": command_id}
+    except Exception as exc:
+        _publish_sns(
+            "[ERROR] Olist Lambda extracción Bronze",
+            f"La Lambda de extracción falló antes de completar el disparo del pipeline: {exc}",
+        )
+        raise
 
 
 def _load_dotenv_if_present() -> None:
