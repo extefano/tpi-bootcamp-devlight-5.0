@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modelo OLAP Final — Olist (schema: analitica)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-canvas: #0f172a;
+      --dot-color: #1e293b;
+      --surface: #1e293b;
+      --surface-bar: #0b1120;
+      --border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-subtle: #64748b;
+
+      --fact-accent: #c084fc;
+      --fact-bg: #2e1065;
+      --fact-border: #7e22ce;
+
+      --shared-accent: #fbbf24;
+      --shared-bg: #451a03;
+      --shared-border: #b45309;
+
+      --dim-accent: #38bdf8;
+      --dim-bg: #082f49;
+      --dim-border: #0369a1;
+
+      --line-default: #475569;
+      --line-active: #c084fc;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      padding: 10px 18px;
+      background: var(--surface-bar);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-main);
+    }
+
+    .brand .meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .legend-inline {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .dot-fact { background: var(--fact-accent); }
+    .dot-shared { background: var(--shared-accent); }
+    .dot-dim { background: var(--dim-accent); }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-group {
+      display: inline-flex;
+      background: #1e293b;
+      padding: 2px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: #334155;
+      color: #ffffff;
+    }
+
+    .btn.active {
+      background: #3b0764;
+      color: #f3e8ff;
+      border-color: var(--fact-accent);
+      font-weight: 600;
+    }
+
+    .btn-outline {
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+    }
+
+    .btn-outline:hover {
+      background: #334155;
+      border-color: #64748b;
+    }
+
+    .btn-outline.off {
+      color: var(--text-subtle);
+      background: #0f172a;
+    }
+
+    .btn-mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+    }
+
+    .zoom-box {
+      display: inline-flex;
+      align-items: center;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .zoom-box button {
+      border: none;
+      background: transparent;
+      padding: 4px 8px;
+      cursor: pointer;
+      color: #e2e8f0;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .zoom-box button:hover {
+      background: #334155;
+    }
+
+    .zoom-box span {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      min-width: 42px;
+      text-align: center;
+    }
+
+    #viewport {
+      flex: 1 1 auto;
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--dot-color) 1.2px, transparent 1.2px);
+      background-size: 22px 22px;
+    }
+
+    #viewport.panning {
+      cursor: grabbing;
+    }
+
+    #world {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    #relations-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      overflow: visible;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #nodes-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 2;
+    }
+
+    .table-card {
+      position: absolute;
+      width: 295px;
+      background: var(--surface);
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      box-shadow: 0 4px 16px rgba(2, 6, 23, 0.45);
+      cursor: grab;
+      transition: opacity 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .table-card:active {
+      cursor: grabbing;
+    }
+
+    .card-fact { border-color: var(--fact-border); }
+    .card-shared { border-color: var(--shared-border); }
+    .card-dim { border-color: var(--dim-border); }
+
+    .table-card:hover,
+    .table-card.highlighted {
+      box-shadow: 0 10px 28px rgba(2, 6, 23, 0.75);
+      z-index: 15 !important;
+    }
+
+    .card-fact.highlighted, .card-fact:hover { border-color: var(--fact-accent); }
+    .card-shared.highlighted, .card-shared:hover { border-color: var(--shared-accent); }
+    .card-dim.highlighted, .card-dim:hover { border-color: var(--dim-accent); }
+
+    .table-card.selected {
+      box-shadow: 0 0 0 3px rgba(192, 132, 252, 0.35), 0 12px 30px rgba(2, 6, 23, 0.85);
+    }
+
+    .table-card.dimmed {
+      opacity: 0.2;
+    }
+
+    .card-header {
+      padding: 9px 12px;
+      border-radius: 8.5px 8.5px 0 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-fact .card-header {
+      background: var(--fact-bg);
+      border-bottom-color: #581c87;
+    }
+
+    .card-shared .card-header {
+      background: var(--shared-bg);
+      border-bottom-color: #78350f;
+    }
+
+    .card-dim .card-header {
+      background: var(--dim-bg);
+      border-bottom-color: #075985;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 3px;
+    }
+
+    .role-tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .card-fact .role-tag { color: var(--fact-accent); }
+    .card-shared .role-tag { color: var(--shared-accent); }
+    .card-dim .role-tag { color: var(--dim-accent); }
+
+    .col-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: #cbd5e1;
+    }
+
+    .table-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .table-note {
+      font-size: 10.5px;
+      color: #cbd5e1;
+      margin-top: 2px;
+      opacity: 0.85;
+    }
+
+    .cols-list {
+      padding: 4px 0;
+    }
+
+    .col-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 3.8px 11px;
+      font-size: 11.5px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+    }
+
+    .col-row:last-child {
+      border-bottom: none;
+    }
+
+    .col-row:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .col-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .key-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 16px;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .key-pk {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border: 1px solid rgba(251, 191, 36, 0.5);
+    }
+
+    .key-fk {
+      background: rgba(168, 85, 247, 0.22);
+      color: #e9d5ff;
+      border: 1px solid rgba(192, 132, 252, 0.5);
+    }
+
+    .key-empty {
+      width: 24px;
+      flex-shrink: 0;
+    }
+
+    .col-name {
+      font-family: 'JetBrains Mono', monospace;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .col-name.is-pk {
+      font-weight: 600;
+      color: #fef3c7;
+    }
+
+    .col-name.is-fk {
+      color: #e9d5ff;
+      font-weight: 500;
+    }
+
+    .col-type {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .rel-path {
+      fill: none;
+      stroke: var(--line-default);
+      stroke-width: 1.8;
+      transition: stroke 0.2s ease, stroke-width 0.2s ease, opacity 0.2s ease;
+    }
+
+    .rel-path.highlighted {
+      stroke: var(--line-active);
+      stroke-width: 2.7;
+    }
+
+    .rel-path.dimmed {
+      opacity: 0.12;
+    }
+
+    .rel-label-group {
+      transition: opacity 0.2s ease;
+    }
+
+    .rel-label-group.dimmed {
+      opacity: 0.1;
+    }
+
+    .rel-label-bg {
+      fill: #0b1120;
+      stroke: #475569;
+      stroke-width: 1;
+      rx: 5;
+      ry: 5;
+    }
+
+    .rel-label-group.highlighted .rel-label-bg {
+      fill: #2e1065;
+      stroke: var(--line-active);
+    }
+
+    .rel-label-text {
+      fill: #cbd5e1;
+      font-size: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 500;
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+
+    .rel-label-group.highlighted .rel-label-text {
+      fill: #f3e8ff;
+      font-weight: 600;
+    }
+
+    .statusbar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 6px 18px;
+      background: var(--surface-bar);
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-muted);
+      z-index: 20;
+    }
+
+    .statusbar strong {
+      color: #f1f5f9;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>Modelo OLAP Final — Olist <span style="color:#c084fc;">(schema: analitica)</span></h1>
+      <span class="meta">8 tablas · 9 relaciones 1:N · 60 columnas (sin campos duplicados)</span>
+    </div>
+
+    <div class="legend-inline">
+      <span class="legend-item"><span class="dot dot-fact"></span>Hechos (2)</span>
+      <span class="legend-item"><span class="dot dot-shared"></span>Dim. Compartidas (3)</span>
+      <span class="legend-item"><span class="dot dot-dim"></span>Dim. Específicas (3)</span>
+    </div>
+
+    <div class="controls">
+      <div class="btn-group" role="group" aria-label="Filtrar por tabla de hechos">
+        <button data-filter="all" class="btn active">Todos</button>
+        <button data-filter="hecho_pedidos" class="btn btn-mono">hecho_pedidos</button>
+        <button data-filter="hecho_items_pedido" class="btn btn-mono">hecho_items_pedido</button>
+      </div>
+
+      <button id="btn-toggle-labels" class="btn btn-outline" title="Mostrar u ocultar nombres de llaves">Etiquetas</button>
+
+      <div class="zoom-box">
+        <button id="btn-zoom-out" title="Alejar">−</button>
+        <span id="zoom-indicator">100%</span>
+        <button id="btn-zoom-in" title="Acercar">+</button>
+      </div>
+
+      <button id="btn-fit" class="btn btn-outline" title="Ajustar esquema a la pantalla">Ajustar</button>
+      <button id="btn-reset" class="btn btn-outline" title="Restablecer posiciones">Restablecer</button>
+    </div>
+  </header>
+
+  <main id="viewport" aria-label="Diagrama interactivo del modelo OLAP final Olist">
+    <div id="world">
+      <svg id="relations-svg" width="2400" height="1400">
+        <defs>
+          <marker id="marker-one" viewBox="0 0 12 12" refX="6" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+            <line x1="6" y1="1.5" x2="6" y2="10.5" stroke="#64748b" stroke-width="2" stroke-linecap="round" />
+          </marker>
+          <marker id="marker-one-hi" viewBox="0 0 12 12" refX="6" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+            <line x1="6" y1="1.5" x2="6" y2="10.5" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round" />
+          </marker>
+          <marker id="marker-many" viewBox="0 0 16 14" refX="14" refY="7" markerWidth="13" markerHeight="12" orient="auto">
+            <path d="M 14 2 L 2 7 L 14 12 M 2 7 L 14 7" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </marker>
+          <marker id="marker-many-hi" viewBox="0 0 16 14" refX="14" refY="7" markerWidth="13" markerHeight="12" orient="auto">
+            <path d="M 14 2 L 2 7 L 14 12 M 2 7 L 14 7" fill="none" stroke="#c084fc" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+          </marker>
+        </defs>
+        <g id="svg-paths-layer"></g>
+        <g id="svg-labels-layer"></g>
+      </svg>
+
+      <div id="nodes-layer"></div>
+    </div>
+  </main>
+
+  <footer class="statusbar">
+    <div>
+      <strong>Clic en una tabla</strong> para fijar sus conexiones · <strong>Arrastrar tabla</strong> para mover · <strong>Rueda</strong> para zoom · <strong>Arrastrar fondo</strong> para desplazar
+    </div>
+    <div>
+      Grano puro sin métricas duplicadas entre hechos · <strong>es_mes_completo</strong>: ene 2017 – jul 2018 · <strong>elegible_recompra</strong>: &lt;= mar 2018
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. MODELO OLAP LIMPIO (SIN DUPLICAR MÉTRICAS DE PEDIDO EN ÍTEMS)
+      //    8 TABLAS · 60 COLUMNAS · 9 RELACIONES 1:N
+      // =========================================================================
+      const INITIAL_TABLES = [
+        {
+          id: 'dim_metodo_pago',
+          name: 'dim_metodo_pago',
+          type: 'dim',
+          role: 'Dimensión específica',
+          note: 'Incluye fila 0 = Sin pago',
+          x: 40,
+          y: 230,
+          columns: [
+            { key: 'PK', type: 'int', name: 'metodo_pago_key' },
+            { key: '', type: 'text', name: 'metodo_pago' },
+            { key: '', type: 'text', name: 'rango_cuotas' }
+          ]
+        },
+        {
+          id: 'hecho_pedidos',
+          name: 'hecho_pedidos',
+          type: 'fact',
+          role: 'Tabla de Hechos · Grano: Pedido',
+          note: 'GMV, cuotas, tiempos totales, demoras y reviews',
+          x: 420,
+          y: 45,
+          columns: [
+            { key: 'PK', type: 'text', name: 'id_pedido' },
+            { key: 'FK', type: 'int', name: 'cliente_key' },
+            { key: 'FK', type: 'int', name: 'estado_pedido_key' },
+            { key: 'FK', type: 'int', name: 'metodo_pago_key' },
+            { key: 'FK', type: 'int', name: 'fecha_compra_key' },
+            { key: '', type: 'numeric', name: 'valor_productos' },
+            { key: '', type: 'numeric', name: 'total_flete' },
+            { key: '', type: 'smallint', name: 'max_cuotas' },
+            { key: '', type: 'boolean', name: 'uso_voucher' },
+            { key: '', type: 'numeric', name: 'puntaje_resena_promedio' },
+            { key: '', type: 'boolean', name: 'es_resena_negativa' },
+            { key: '', type: 'numeric', name: 'dias_aprobacion' },
+            { key: '', type: 'numeric', name: 'dias_despacho_vendedor' },
+            { key: '', type: 'numeric', name: 'dias_transito_correo' },
+            { key: '', type: 'numeric', name: 'dias_entrega_total' },
+            { key: '', type: 'numeric', name: 'dias_demora' },
+            { key: '', type: 'boolean', name: 'es_entrega_tardia' },
+            { key: '', type: 'boolean', name: 'es_multivendedor' },
+            { key: '', type: 'boolean', name: 'es_primer_pedido' }
+          ]
+        },
+        {
+          id: 'dim_estado_pedido',
+          name: 'dim_estado_pedido',
+          type: 'shared',
+          role: 'Dimensión compartida',
+          note: 'Filtro oficial GMV: es_venta_valida',
+          x: 860,
+          y: 40,
+          columns: [
+            { key: 'PK', type: 'int', name: 'estado_pedido_key' },
+            { key: '', type: 'text', name: 'estado_pedido' },
+            { key: '', type: 'boolean', name: 'es_entregado' },
+            { key: '', type: 'boolean', name: 'es_venta_valida' }
+          ]
+        },
+        {
+          id: 'dim_fecha',
+          name: 'dim_fecha',
+          type: 'shared',
+          role: 'Dimensión compartida',
+          note: 'es_mes_completo: ene 2017 – jul 2018',
+          x: 860,
+          y: 230,
+          columns: [
+            { key: 'PK', type: 'int', name: 'fecha_key' },
+            { key: '', type: 'date', name: 'fecha' },
+            { key: '', type: 'smallint', name: 'anio' },
+            { key: '', type: 'smallint', name: 'trimestre' },
+            { key: '', type: 'smallint', name: 'mes' },
+            { key: '', type: 'char(7)', name: 'anio_mes' },
+            { key: '', type: 'boolean', name: 'es_mes_completo' }
+          ]
+        },
+        {
+          id: 'dim_cliente',
+          name: 'dim_cliente',
+          type: 'shared',
+          role: 'Dimensión compartida',
+          note: 'Grano: id_cliente_unico · cohorte <= mar 2018',
+          x: 860,
+          y: 495,
+          columns: [
+            { key: 'PK', type: 'int', name: 'cliente_key' },
+            { key: '', type: 'text', name: 'id_cliente_unico' },
+            { key: '', type: 'varchar', name: 'estado' },
+            { key: '', type: 'text', name: 'region' },
+            { key: '', type: 'date', name: 'primera_compra_fecha' },
+            { key: '', type: 'boolean', name: 'elegible_recompra' },
+            { key: '', type: 'boolean', name: 'es_cliente_recurrente' },
+            { key: '', type: 'boolean', name: 'primera_compra_fue_tardia' },
+            { key: '', type: 'numeric', name: 'puntaje_primera_review' },
+            { key: '', type: 'boolean', name: 'uso_voucher_primera_compra' },
+            { key: '', type: 'text', name: 'categoria_primera_compra' }
+          ]
+        },
+        {
+          id: 'hecho_items_pedido',
+          name: 'hecho_items_pedido',
+          type: 'fact',
+          role: 'Tabla de Hechos · Grano: Ítem (N:N)',
+          note: 'Solo métricas propias del ítem y despacho seller',
+          x: 1300,
+          y: 120,
+          columns: [
+            { key: 'PK', type: 'text', name: 'id_pedido' },
+            { key: 'PK', type: 'int', name: 'id_item_pedido' },
+            { key: 'FK', type: 'int', name: 'cliente_key' },
+            { key: 'FK', type: 'int', name: 'estado_pedido_key' },
+            { key: 'FK', type: 'int', name: 'fecha_compra_key' },
+            { key: 'FK', type: 'int', name: 'producto_key' },
+            { key: 'FK', type: 'int', name: 'vendedor_key' },
+            { key: '', type: 'numeric', name: 'precio' },
+            { key: '', type: 'numeric', name: 'valor_flete' },
+            { key: '', type: 'numeric', name: 'valor_total_item' },
+            { key: '', type: 'numeric', name: 'ratio_flete' },
+            { key: '', type: 'boolean', name: 'despacho_en_termino' }
+          ]
+        },
+        {
+          id: 'dim_vendedor',
+          name: 'dim_vendedor',
+          type: 'dim',
+          role: 'Dimensión específica',
+          note: 'Cumplimiento de despacho y ranking sellers',
+          x: 1700,
+          y: 120,
+          columns: [
+            { key: 'PK', type: 'int', name: 'vendedor_key' },
+            { key: '', type: 'text', name: 'id_vendedor' },
+            { key: '', type: 'varchar', name: 'estado' },
+            { key: '', type: 'text', name: 'region' }
+          ]
+        },
+        {
+          id: 'dim_producto',
+          name: 'dim_producto',
+          type: 'dim',
+          role: 'Dimensión específica',
+          note: 'Categoría traducida + peso',
+          x: 1700,
+          y: 340,
+          columns: [
+            { key: 'PK', type: 'int', name: 'producto_key' },
+            { key: '', type: 'text', name: 'id_producto' },
+            { key: '', type: 'text', name: 'categoria' },
+            { key: '', type: 'int', name: 'peso_g' }
+          ]
+        }
+      ];
+
+      // =========================================================================
+      // 2. RELACIONES EXACTAS (9 RELACIONES 1:N)
+      // =========================================================================
+      const RELATIONS = [
+        { id: 'r1', from: 'dim_metodo_pago', to: 'hecho_pedidos', label: 'metodo_pago_key' },
+        { id: 'r2', from: 'dim_estado_pedido', to: 'hecho_pedidos', label: 'estado_pedido_key' },
+        { id: 'r3', from: 'dim_estado_pedido', to: 'hecho_items_pedido', label: 'estado_pedido_key' },
+        { id: 'r4', from: 'dim_fecha', to: 'hecho_pedidos', label: 'fecha_compra_key' },
+        { id: 'r5', from: 'dim_fecha', to: 'hecho_items_pedido', label: 'fecha_compra_key' },
+        { id: 'r6', from: 'dim_cliente', to: 'hecho_pedidos', label: 'cliente_key' },
+        { id: 'r7', from: 'dim_cliente', to: 'hecho_items_pedido', label: 'cliente_key' },
+        { id: 'r8', from: 'dim_vendedor', to: 'hecho_items_pedido', label: 'vendedor_key' },
+        { id: 'r9', from: 'dim_producto', to: 'hecho_items_pedido', label: 'producto_key' }
+      ];
+
+      // =========================================================================
+      // 3. ESTADO
+      // =========================================================================
+      const state = {
+        tables: INITIAL_TABLES.map((t) => ({ ...t })),
+        scale: 1,
+        tx: 0,
+        ty: 0,
+        showLabels: true,
+        activeFilter: 'all',
+        selectedNodeId: null,
+        hoveredNodeId: null,
+        isPanning: false,
+        panStartX: 0,
+        panStartY: 0,
+        draggingNodeId: null,
+        dragOffsetX: 0,
+        dragOffsetY: 0
+      };
+
+      const nodeElements = new Map();
+      const viewport = document.getElementById('viewport');
+      const world = document.getElementById('world');
+      const nodesLayer = document.getElementById('nodes-layer');
+      const svgPathsLayer = document.getElementById('svg-paths-layer');
+      const svgLabelsLayer = document.getElementById('svg-labels-layer');
+      const zoomIndicator = document.getElementById('zoom-indicator');
+
+      // =========================================================================
+      // 4. RENDERIZADO DE TABLAS
+      // =========================================================================
+      function renderNodes() {
+        nodesLayer.innerHTML = '';
+        nodeElements.clear();
+
+        state.tables.forEach((table) => {
+          const card = document.createElement('div');
+          const typeClass =
+            table.type === 'fact'
+              ? 'card-fact'
+              : table.type === 'shared'
+              ? 'card-shared'
+              : 'card-dim';
+
+          card.className = `table-card ${typeClass}`;
+          card.dataset.id = table.id;
+          card.style.left = `${table.x}px`;
+          card.style.top = `${table.y}px`;
+
+          const colsHtml = table.columns
+            .map((col) => {
+              let badge = '<span class="key-empty"></span>';
+              let nameExtra = '';
+
+              if (col.key === 'PK') {
+                badge = '<span class="key-badge key-pk">PK</span>';
+                nameExtra = 'is-pk';
+              } else if (col.key === 'FK') {
+                badge = '<span class="key-badge key-fk">FK</span>';
+                nameExtra = 'is-fk';
+              }
+
+              return `
+                <div class="col-row">
+                  <div class="col-left">
+                    ${badge}
+                    <span class="col-name ${nameExtra}" title="${col.name}">${col.name}</span>
+                  </div>
+                  <span class="col-type">${col.type}</span>
+                </div>
+              `;
+            })
+            .join('');
+
+          card.innerHTML = `
+            <div class="card-header">
+              <div class="header-top">
+                <span class="role-tag">${table.role}</span>
+                <span class="col-count">${table.columns.length} cols</span>
+              </div>
+              <div class="table-name">${table.name}</div>
+              ${table.note ? `<div class="table-note">${table.note}</div>` : ''}
+            </div>
+            <div class="cols-list">${colsHtml}</div>
+          `;
+
+          card.addEventListener('pointerdown', (e) => onNodePointerDown(e, table.id));
+          card.addEventListener('mouseenter', () => {
+            if (!state.draggingNodeId && !state.selectedNodeId) {
+              state.hoveredNodeId = table.id;
+              updateHighlights();
+            }
+          });
+          card.addEventListener('mouseleave', () => {
+            if (state.hoveredNodeId === table.id) {
+              state.hoveredNodeId = null;
+              updateHighlights();
+            }
+          });
+
+          nodesLayer.appendChild(card);
+          nodeElements.set(table.id, card);
+        });
+      }
+
+      // =========================================================================
+      // 5. RELACIONES SVG
+      // =========================================================================
+      function getNodeRect(id) {
+        const table = state.tables.find((t) => t.id === id);
+        const el = nodeElements.get(id);
+        if (!table || !el) return null;
+        return {
+          x: table.x,
+          y: table.y,
+          w: el.offsetWidth,
+          h: el.offsetHeight,
+          cx: table.x + el.offsetWidth / 2,
+          cy: table.y + el.offsetHeight / 2
+        };
+      }
+
+      function getBestAnchors(fromRect, toRect) {
+        const dx = toRect.cx - fromRect.cx;
+        const dy = toRect.cy - fromRect.cy;
+        const pad = 4;
+
+        if (Math.abs(dx) >= Math.abs(dy) * 0.55) {
+          if (dx >= 0) {
+            return {
+              x1: fromRect.x + fromRect.w + pad,
+              y1: fromRect.cy,
+              x2: toRect.x - pad,
+              y2: toRect.cy,
+              dir: 'horizontal'
+            };
+          } else {
+            return {
+              x1: fromRect.x - pad,
+              y1: fromRect.cy,
+              x2: toRect.x + toRect.w + pad,
+              y2: toRect.cy,
+              dir: 'horizontal'
+            };
+          }
+        } else {
+          if (dy >= 0) {
+            return {
+              x1: fromRect.cx,
+              y1: fromRect.y + fromRect.h + pad,
+              x2: toRect.cx,
+              y2: toRect.y - pad,
+              dir: 'vertical'
+            };
+          } else {
+            return {
+              x1: fromRect.cx,
+              y1: fromRect.y - pad,
+              x2: toRect.cx,
+              y2: toRect.y + toRect.h + pad,
+              dir: 'vertical'
+            };
+          }
+        }
+      }
+
+      function renderRelations() {
+        svgPathsLayer.innerHTML = '';
+        svgLabelsLayer.innerHTML = '';
+
+        const svgNS = 'http://www.w3.org/2000/svg';
+
+        RELATIONS.forEach((rel) => {
+          const fromRect = getNodeRect(rel.from);
+          const toRect = getNodeRect(rel.to);
+          if (!fromRect || !toRect) return;
+
+          const { x1, y1, x2, y2, dir } = getBestAnchors(fromRect, toRect);
+
+          let c1x, c1y, c2x, c2y;
+          if (dir === 'horizontal') {
+            const offset = Math.max(55, Math.abs(x2 - x1) * 0.45);
+            c1x = x1 + (x2 >= x1 ? offset : -offset);
+            c1y = y1;
+            c2x = x2 + (x2 >= x1 ? -offset : offset);
+            c2y = y2;
+          } else {
+            const offset = Math.max(55, Math.abs(y2 - y1) * 0.45);
+            c1x = x1;
+            c1y = y1 + (y2 >= y1 ? offset : -offset);
+            c2x = x2;
+            c2y = y2 + (y2 >= y1 ? -offset : offset);
+          }
+
+          const path = document.createElementNS(svgNS, 'path');
+          path.setAttribute('d', `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`);
+          path.setAttribute('class', 'rel-path');
+          path.setAttribute('marker-start', 'url(#marker-one)');
+          path.setAttribute('marker-end', 'url(#marker-many)');
+          path.dataset.id = rel.id;
+          svgPathsLayer.appendChild(path);
+
+          const mx = 0.125 * x1 + 0.375 * c1x + 0.375 * c2x + 0.125 * x2;
+          const my = 0.125 * y1 + 0.375 * c1y + 0.375 * c2y + 0.125 * y2;
+
+          const labelGroup = document.createElementNS(svgNS, 'g');
+          labelGroup.setAttribute('class', 'rel-label-group');
+          labelGroup.dataset.id = rel.id;
+          labelGroup.style.display = state.showLabels ? 'block' : 'none';
+
+          const textWidth = Math.max(66, rel.label.length * 6.2 + 14);
+          const rect = document.createElementNS(svgNS, 'rect');
+          rect.setAttribute('class', 'rel-label-bg');
+          rect.setAttribute('x', mx - textWidth / 2);
+          rect.setAttribute('y', my - 10);
+          rect.setAttribute('width', textWidth);
+          rect.setAttribute('height', 20);
+
+          const text = document.createElementNS(svgNS, 'text');
+          text.setAttribute('class', 'rel-label-text');
+          text.setAttribute('x', mx);
+          text.setAttribute('y', my + 0.5);
+          text.textContent = rel.label;
+
+          labelGroup.appendChild(rect);
+          labelGroup.appendChild(text);
+          svgLabelsLayer.appendChild(labelGroup);
+        });
+
+        updateHighlights();
+      }
+
+      // =========================================================================
+      // 6. RESALTADO DE CONEXIONES
+      // =========================================================================
+      function updateHighlights() {
+        const focusId =
+          state.selectedNodeId ||
+          state.hoveredNodeId ||
+          (state.activeFilter !== 'all' ? state.activeFilter : null);
+
+        if (!focusId) {
+          nodeElements.forEach((el) => {
+            el.classList.remove('highlighted', 'selected', 'dimmed');
+          });
+          svgPathsLayer.querySelectorAll('.rel-path').forEach((p) => {
+            p.classList.remove('highlighted', 'dimmed');
+            p.setAttribute('marker-start', 'url(#marker-one)');
+            p.setAttribute('marker-end', 'url(#marker-many)');
+          });
+          svgLabelsLayer.querySelectorAll('.rel-label-group').forEach((g) => {
+            g.classList.remove('highlighted', 'dimmed');
+          });
+          return;
+        }
+
+        const connectedNodes = new Set([focusId]);
+        const connectedRelIds = new Set();
+
+        RELATIONS.forEach((rel) => {
+          if (rel.from === focusId || rel.to === focusId) {
+            connectedNodes.add(rel.from);
+            connectedNodes.add(rel.to);
+            connectedRelIds.add(rel.id);
+          }
+        });
+
+        nodeElements.forEach((el, id) => {
+          el.classList.toggle('selected', id === state.selectedNodeId);
+          if (connectedNodes.has(id)) {
+            el.classList.add('highlighted');
+            el.classList.remove('dimmed');
+          } else {
+            el.classList.remove('highlighted');
+            el.classList.add('dimmed');
+          }
+        });
+
+        svgPathsLayer.querySelectorAll('.rel-path').forEach((p) => {
+          if (connectedRelIds.has(p.dataset.id)) {
+            p.classList.add('highlighted');
+            p.classList.remove('dimmed');
+            p.setAttribute('marker-start', 'url(#marker-one-hi)');
+            p.setAttribute('marker-end', 'url(#marker-many-hi)');
+          } else {
+            p.classList.remove('highlighted');
+            p.classList.add('dimmed');
+            p.setAttribute('marker-start', 'url(#marker-one)');
+            p.setAttribute('marker-end', 'url(#marker-many)');
+          }
+        });
+
+        svgLabelsLayer.querySelectorAll('.rel-label-group').forEach((g) => {
+          if (connectedRelIds.has(g.dataset.id)) {
+            g.classList.add('highlighted');
+            g.classList.remove('dimmed');
+          } else {
+            g.classList.remove('highlighted');
+            g.classList.add('dimmed');
+          }
+        });
+      }
+
+      // =========================================================================
+      // 7. PANEO, ZOOM Y AUTO-FIT
+      // =========================================================================
+      function applyTransform() {
+        world.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.scale})`;
+        zoomIndicator.textContent = `${Math.round(state.scale * 100)}%`;
+      }
+
+      function fitToScreen() {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+
+        state.tables.forEach((t) => {
+          const el = nodeElements.get(t.id);
+          if (!el) return;
+          minX = Math.min(minX, t.x);
+          minY = Math.min(minY, t.y);
+          maxX = Math.max(maxX, t.x + el.offsetWidth);
+          maxY = Math.max(maxY, t.y + el.offsetHeight);
+        });
+
+        const contentW = maxX - minX;
+        const contentH = maxY - minY;
+        const rect = viewport.getBoundingClientRect();
+        const pad = 32;
+
+        const availW = Math.max(240, rect.width - pad * 2);
+        const availH = Math.max(200, rect.height - pad * 2);
+
+        const scale = Math.min(availW / contentW, availH / contentH, 1.0);
+        state.scale = Math.max(0.25, scale);
+        state.tx = pad + (availW - contentW * state.scale) / 2 - minX * state.scale;
+        state.ty = pad + (availH - contentH * state.scale) / 2 - minY * state.scale;
+
+        applyTransform();
+      }
+
+      function zoomAt(factor, clientX, clientY) {
+        const rect = viewport.getBoundingClientRect();
+        const vx = clientX - rect.left;
+        const vy = clientY - rect.top;
+
+        const newScale = Math.min(2.2, Math.max(0.25, state.scale * factor));
+        const ratio = newScale / state.scale;
+
+        state.tx = vx - (vx - state.tx) * ratio;
+        state.ty = vy - (vy - state.ty) * ratio;
+        state.scale = newScale;
+        applyTransform();
+      }
+
+      // =========================================================================
+      // 8. ARRASTRE Y PANEO
+      // =========================================================================
+      let dragMoved = false;
+
+      function onNodePointerDown(e, id) {
+        e.stopPropagation();
+        const table = state.tables.find((t) => t.id === id);
+        if (!table) return;
+
+        const rect = viewport.getBoundingClientRect();
+        const vx = e.clientX - rect.left;
+        const vy = e.clientY - rect.top;
+
+        state.draggingNodeId = id;
+        dragMoved = false;
+
+        const worldX = (vx - state.tx) / state.scale;
+        const worldY = (vy - state.ty) / state.scale;
+        state.dragOffsetX = worldX - table.x;
+        state.dragOffsetY = worldY - table.y;
+
+        const el = nodeElements.get(id);
+        if (el) el.style.zIndex = '25';
+      }
+
+      viewport.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.table-card')) return;
+        state.isPanning = true;
+        state.panStartX = e.clientX - state.tx;
+        state.panStartY = e.clientY - state.ty;
+        viewport.classList.add('panning');
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (state.draggingNodeId) {
+          dragMoved = true;
+          const table = state.tables.find((t) => t.id === state.draggingNodeId);
+          const el = nodeElements.get(state.draggingNodeId);
+          if (!table || !el) return;
+
+          const rect = viewport.getBoundingClientRect();
+          const worldX = (e.clientX - rect.left - state.tx) / state.scale;
+          const worldY = (e.clientY - rect.top - state.ty) / state.scale;
+
+          table.x = Math.round(worldX - state.dragOffsetX);
+          table.y = Math.round(worldY - state.dragOffsetY);
+
+          el.style.left = `${table.x}px`;
+          el.style.top = `${table.y}px`;
+          renderRelations();
+        } else if (state.isPanning) {
+          state.tx = e.clientX - state.panStartX;
+          state.ty = e.clientY - state.panStartY;
+          applyTransform();
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (state.draggingNodeId) {
+          const el = nodeElements.get(state.draggingNodeId);
+          if (el) el.style.zIndex = '';
+
+          if (!dragMoved) {
+            state.selectedNodeId =
+              state.selectedNodeId === state.draggingNodeId ? null : state.draggingNodeId;
+            state.hoveredNodeId = null;
+            updateHighlights();
+          }
+          state.draggingNodeId = null;
+        }
+
+        if (state.isPanning) {
+          state.isPanning = false;
+          viewport.classList.remove('panning');
+          if (!e.target.closest('.table-card') && state.selectedNodeId) {
+            state.selectedNodeId = null;
+            updateHighlights();
+          }
+        }
+      });
+
+      viewport.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.1 : 0.9;
+          zoomAt(factor, e.clientX, e.clientY);
+        },
+        { passive: false }
+      );
+
+      // =========================================================================
+      // 9. CONTROLES
+      // =========================================================================
+      document.querySelectorAll('[data-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-filter]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.activeFilter = btn.dataset.filter;
+          state.selectedNodeId = null;
+          state.hoveredNodeId = null;
+          updateHighlights();
+        });
+      });
+
+      document.getElementById('btn-toggle-labels').addEventListener('click', (e) => {
+        state.showLabels = !state.showLabels;
+        e.currentTarget.classList.toggle('off', !state.showLabels);
+        svgLabelsLayer.querySelectorAll('.rel-label-group').forEach((g) => {
+          g.style.display = state.showLabels ? 'block' : 'none';
+        });
+      });
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        const rect = viewport.getBoundingClientRect();
+        zoomAt(1.18, rect.left + rect.width / 2, rect.top + rect.height / 2);
+      });
+
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        const rect = viewport.getBoundingClientRect();
+        zoomAt(0.84, rect.left + rect.width / 2, rect.top + rect.height / 2);
+      });
+
+      document.getElementById('btn-fit').addEventListener('click', () => {
+        fitToScreen();
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        state.tables = INITIAL_TABLES.map((t) => ({ ...t }));
+        state.activeFilter = 'all';
+        state.selectedNodeId = null;
+        state.hoveredNodeId = null;
+        document.querySelectorAll('[data-filter]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.filter === 'all');
+        });
+        renderNodes();
+        renderRelations();
+        fitToScreen();
+      });
+
+      // =========================================================================
+      // 10. INICIALIZACIÓN
+      // =========================================================================
+      window.addEventListener('load', () => {
+        renderNodes();
+        renderRelations();
+        requestAnimationFrame(() => {
+          renderRelations();
+          fitToScreen();
+        });
+      });
+
+      window.addEventListener('resize', () => {
+        fitToScreen();
+      });
+    })();
+  </script>
+</body>
+</html>
