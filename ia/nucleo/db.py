@@ -44,7 +44,8 @@ def ejecutar_select(
 def tableros_publicos(dsn_metabase: str) -> list[dict[str, Any]]:
     """Lista los dashboards de Metabase que tienen enlace público (solo lectura)."""
     sql = (
-        "SELECT id, name, description, public_uuid FROM report_dashboard "
+        # Esquema explícito: el rol ia_ro tiene search_path = gold
+        "SELECT id, name, description, public_uuid FROM public.report_dashboard "
         "WHERE public_uuid IS NOT NULL AND archived = false ORDER BY name"
     )
     with psycopg.connect(dsn_metabase, autocommit=True, connect_timeout=5) as conn:
