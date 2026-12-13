@@ -71,6 +71,14 @@ data "aws_iam_policy_document" "ec2_s3_read" {
     actions   = ["s3:GetObject"]
     resources = ["${aws_s3_bucket.bronze.arn}/${trim(var.s3_prefix, "/")}/*"]
   }
+  statement {
+    sid     = "ReadWriteSilverGoldObjects"
+    actions = ["s3:GetObject", "s3:PutObject"]
+    resources = [
+      "${aws_s3_bucket.bronze.arn}/silver/*",
+      "${aws_s3_bucket.bronze.arn}/gold/*",
+    ]
+  }
 }
 
 resource "aws_iam_role_policy" "ec2_s3_read" {

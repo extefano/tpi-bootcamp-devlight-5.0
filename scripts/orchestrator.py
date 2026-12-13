@@ -61,7 +61,13 @@ def main() -> int:
         description="Orquestador Medallion en Python: Bronze -> Silver -> Gold."
     )
     parser.add_argument("--local-dir", type=Path, default=None)
-    parser.add_argument("--s3-bucket", default=os.environ.get("S3_BUCKET"))
+    parser.add_argument(
+        "--lake-dir",
+        type=Path,
+        default=None,
+        help="Carpeta raíz local del Data Lake (ej. ./data) para exportar silver/ y gold/.",
+    )
+    parser.add_argument("--s3-bucket", default=None)
     parser.add_argument("--s3-prefix", default=os.environ.get("S3_PREFIX", "bronze"))
     parser.add_argument("--snapshot-date", default=None)
     parser.add_argument("--dsn", default=None)
@@ -72,6 +78,25 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    local_lake_dir = args.lake_dir
+    if local_lake_dir is None and args.local_dir is not None:
+        local_lake_dir = (
+            args.local_dir.parent if args.local_dir.name == "bronze" else args.local_dir
+        )
+    elif local_lake_dir is None and args.s3_bucket is None and (REPO_ROOT / "data" / "bronze").is_dir():
+        if args.skip_bronze:
+            local_lake_dir = REPO_ROOT / "data"
+
+    env_bucket = (os.environ.get("S3_BUCKET") or "").strip()
+    if not env_bucket or "<" in env_bucket or "cambiar" in env_bucket.lower():
+        env_bucket = ""
+
+    effective_s3_bucket = (
+        None
+        if local_lake_dir is not None or args.local_dir is not None
+        else ((args.s3_bucket or env_bucket or "").strip() or None)
+    )
+
     t0 = time.monotonic()
     try:
         dw_dsn = build_dw_dsn(args.dsn)
@@ -81,16 +106,26 @@ def main() -> int:
             run_step1(
                 dsn=dw_dsn,
                 local_dir=args.local_dir,
-                s3_bucket=args.s3_bucket,
+                s3_bucket=effective_s3_bucket,
                 s3_prefix=args.s3_prefix,
                 snapshot_date=args.snapshot_date,
             )
 
         print("=== Paso 2 (Python/pandas): Cleaning -> SILVER ===")
-        run_step2(dw_dsn)
+        run_step2(
+            dw_dsn,
+            local_lake_dir=local_lake_dir,
+            s3_bucket=effective_s3_bucket,
+            snapshot_date=args.snapshot_date,
+        )
 
         print("=== Paso 3 (Python/pandas): Transform -> GOLD + Cuadratura ===")
-        summary_rows = run_step3(dw_dsn)
+        summary_rows = run_step3(
+            dw_dsn,
+            local_lake_dir=local_lake_dir,
+            s3_bucket=effective_s3_bucket,
+            snapshot_date=args.snapshot_date,
+        )
         print("  [OK] Cuadratura Bronze <-> Gold verificada:")
         summary_lines = []
         for tabla, filas, monto in summary_rows:

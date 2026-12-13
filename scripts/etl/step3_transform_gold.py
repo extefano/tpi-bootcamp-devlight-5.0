@@ -13,6 +13,7 @@ Implementa exactamente el esquema de `modelo_olap_olist_limpio.html`:
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -27,6 +28,7 @@ from scripts.etl.common import (
     copy_df_to_table,
     load_project_envs,
     parse_pg_bool,
+    publish_layer_snapshot,
     read_table_df,
 )
 
@@ -331,8 +333,14 @@ def _reconcile_in_python(
     ]
 
 
-def run_step3(dsn: str) -> list[tuple[str, int, float | None]]:
-    """Ejecuta Silver -> Gold (modelo definitivo 8 tablas) en Python y cuadra datos."""
+def run_step3(
+    dsn: str,
+    *,
+    local_lake_dir: Path | None = None,
+    s3_bucket: str | None = None,
+    snapshot_date: str | None = None,
+) -> list[tuple[str, int, float | None]]:
+    """Ejecuta Silver -> Gold (modelo definitivo 8 tablas) en Python, exporta snapshot y cuadra datos."""
     with psycopg.connect(dsn, autocommit=False) as conn:
         clientes_s = read_table_df(conn, "silver", "clientes_consolidados")
         vendedores_s = read_table_df(conn, "silver", "vendedores_limpios")
@@ -473,6 +481,17 @@ def run_step3(dsn: str) -> list[tuple[str, int, float | None]]:
                 cur.execute(f"ANALYZE gold.{name};")
         conn.commit()
 
+        manifest = publish_layer_snapshot(
+            load_order,
+            layer="gold",
+            local_lake_dir=local_lake_dir,
+            s3_bucket=s3_bucket,
+            snapshot_date=snapshot_date,
+        )
+        if manifest is not None:
+            dest = f"s3://{s3_bucket}/gold/{manifest['snapshot_date']}" if s3_bucket else str(local_lake_dir / "gold" / manifest["snapshot_date"])
+            print(f"  [OK] Snapshot gold exportado -> {dest} ({manifest['total_bytes_gz'] / 1024 / 1024:.2f} MB)")
+
     return summary
 
 
@@ -480,8 +499,17 @@ def main() -> int:
     load_project_envs()
     parser = argparse.ArgumentParser(description="Paso 3: Transformación Silver -> Gold en Python.")
     parser.add_argument("--dsn", default=None)
+    parser.add_argument("--lake-dir", type=Path, default=None)
+    parser.add_argument("--s3-bucket", default=os.environ.get("S3_BUCKET"))
+    parser.add_argument("--snapshot-date", default=None)
     args = parser.parse_args()
-    summary = run_step3(build_dw_dsn(args.dsn))
+    s3_bucket = None if args.lake_dir is not None else (args.s3_bucket or None)
+    summary = run_step3(
+        build_dw_dsn(args.dsn),
+        local_lake_dir=args.lake_dir,
+        s3_bucket=s3_bucket,
+        snapshot_date=args.snapshot_date,
+    )
     print("  [OK] Cuadratura Bronze <-> Gold verificada:")
     for tabla, filas, monto in summary:
         monto_txt = f" | monto_ref={monto:,.2f}" if monto is not None else ""

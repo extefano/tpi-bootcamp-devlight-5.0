@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import io
+import json
 import os
+import tempfile
+import time
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterable
+from typing import Any, Iterable
 
 import pandas as pd
 import psycopg
@@ -116,3 +120,106 @@ def copy_df_to_table(
             cur.execute(f"SELECT count(*) FROM {schema}.{table};").fetchone()[0]
         )
     return inserted
+
+
+def publish_layer_snapshot(
+    tables: list[tuple[str, pd.DataFrame]],
+    *,
+    layer: str,
+    local_lake_dir: Path | None = None,
+    s3_bucket: str | None = None,
+    snapshot_date: str | None = None,
+) -> dict[str, Any] | None:
+    """Exporta las tablas de una capa (silver/gold) a .csv.gz + manifest.json en local o S3."""
+    if local_lake_dir is None and not s3_bucket:
+        return None
+
+    now_utc = datetime.now(timezone.utc)
+    snap_date = snapshot_date or now_utc.strftime("%Y-%m-%d")
+    clean_layer = layer.strip("/")
+
+    s3_client = None
+    if s3_bucket:
+        import boto3
+
+        s3_client = boto3.client("s3")
+
+    def _export_to_dir(out_dir: Path) -> dict[str, Any]:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        manifest_tables: list[dict[str, Any]] = []
+        t0 = time.monotonic()
+
+        for name, df in tables:
+            filename = f"{name}.csv.gz"
+            gz_path = out_dir / filename
+            t_tbl = time.monotonic()
+            df.to_csv(gz_path, index=False, na_rep="", compression="gzip")
+            meta: dict[str, Any] = {
+                "schema": clean_layer,
+                "table": name,
+                "file": filename,
+                "rows": int(len(df)),
+                "bytes_gz": int(gz_path.stat().st_size),
+                "elapsed_ms": int((time.monotonic() - t_tbl) * 1000),
+            }
+            if s3_client and s3_bucket:
+                s3_key = f"{clean_layer}/{snap_date}/{filename}"
+                s3_client.upload_file(
+                    str(gz_path),
+                    s3_bucket,
+                    s3_key,
+                    ExtraArgs={"ContentType": "application/gzip"},
+                )
+                meta["s3_key"] = s3_key
+            manifest_tables.append(meta)
+
+        manifest = {
+            "layer": clean_layer,
+            "snapshot_date": snap_date,
+            "generated_at_utc": now_utc.isoformat(),
+            "table_count": len(manifest_tables),
+            "total_rows": sum(t["rows"] for t in manifest_tables),
+            "total_bytes_gz": sum(t["bytes_gz"] for t in manifest_tables),
+            "elapsed_ms": int((time.monotonic() - t0) * 1000),
+            "tables": manifest_tables,
+        }
+        latest_pointer = {
+            "layer": clean_layer,
+            "snapshot_date": snap_date,
+            "generated_at_utc": now_utc.isoformat(),
+            "prefix": f"{clean_layer}/{snap_date}",
+            "manifest_key": f"{clean_layer}/{snap_date}/manifest.json",
+            "table_count": manifest["table_count"],
+            "total_rows": manifest["total_rows"],
+        }
+
+        manifest_bytes = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
+        latest_bytes = json.dumps(latest_pointer, indent=2, ensure_ascii=False) + "\n"
+
+        if local_lake_dir is not None:
+            (out_dir / "manifest.json").write_text(manifest_bytes, encoding="utf-8")
+            (local_lake_dir / clean_layer / "latest.json").write_text(
+                latest_bytes, encoding="utf-8"
+            )
+
+        if s3_client and s3_bucket:
+            s3_client.put_object(
+                Bucket=s3_bucket,
+                Key=f"{clean_layer}/{snap_date}/manifest.json",
+                Body=manifest_bytes.encode("utf-8"),
+                ContentType="application/json",
+            )
+            s3_client.put_object(
+                Bucket=s3_bucket,
+                Key=f"{clean_layer}/latest.json",
+                Body=latest_bytes.encode("utf-8"),
+                ContentType="application/json",
+            )
+
+        return manifest
+
+    if local_lake_dir is not None:
+        return _export_to_dir(local_lake_dir / clean_layer / snap_date)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        return _export_to_dir(Path(tmp))

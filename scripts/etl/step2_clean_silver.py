@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import argparse
 import gc
+import os
 import sys
 from pathlib import Path
+from typing import Any
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
@@ -25,6 +27,7 @@ from scripts.etl.common import (
     build_dw_dsn,
     copy_df_to_table,
     load_project_envs,
+    publish_layer_snapshot,
     read_table_df,
 )
 
@@ -558,8 +561,14 @@ def _clean_clientes(
     ]
 
 
-def run_step2(dsn: str) -> dict[str, int]:
-    """Ejecuta toda la limpieza Bronze -> Silver en Python y carga `silver.*`."""
+def run_step2(
+    dsn: str,
+    *,
+    local_lake_dir: Path | None = None,
+    s3_bucket: str | None = None,
+    snapshot_date: str | None = None,
+) -> dict[str, int]:
+    """Ejecuta toda la limpieza Bronze -> Silver en Python, carga `silver.*` y exporta snapshot."""
     str_zip = {"prefijo_codigo_postal": "string"}
     with psycopg.connect(dsn, autocommit=False) as conn:
         geo_raw = read_table_df(conn, "bronze", "geolocalizacion", dtype=str_zip)
@@ -613,6 +622,17 @@ def run_step2(dsn: str) -> dict[str, int]:
             counts[name] = n
             print(f"  [OK] silver.{name}: {n:,} filas")
         conn.commit()
+
+        manifest = publish_layer_snapshot(
+            tables,
+            layer="silver",
+            local_lake_dir=local_lake_dir,
+            s3_bucket=s3_bucket,
+            snapshot_date=snapshot_date,
+        )
+        if manifest is not None:
+            dest = f"s3://{s3_bucket}/silver/{manifest['snapshot_date']}" if s3_bucket else str(local_lake_dir / "silver" / manifest["snapshot_date"])
+            print(f"  [OK] Snapshot silver exportado -> {dest} ({manifest['total_bytes_gz'] / 1024 / 1024:.2f} MB)")
     return counts
 
 
@@ -620,8 +640,17 @@ def main() -> int:
     load_project_envs()
     parser = argparse.ArgumentParser(description="Paso 2: Limpieza Bronze -> Silver en Python.")
     parser.add_argument("--dsn", default=None)
+    parser.add_argument("--lake-dir", type=Path, default=None)
+    parser.add_argument("--s3-bucket", default=os.environ.get("S3_BUCKET"))
+    parser.add_argument("--snapshot-date", default=None)
     args = parser.parse_args()
-    run_step2(build_dw_dsn(args.dsn))
+    s3_bucket = None if args.lake_dir is not None else (args.s3_bucket or None)
+    run_step2(
+        build_dw_dsn(args.dsn),
+        local_lake_dir=args.lake_dir,
+        s3_bucket=s3_bucket,
+        snapshot_date=args.snapshot_date,
+    )
     return 0
 
 
