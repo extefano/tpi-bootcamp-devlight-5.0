@@ -30,6 +30,10 @@ services:
       AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-2}
       IA_PREGUNTAS_POR_MINUTO: ${IA_PREGUNTAS_POR_MINUTO:-6}
       IA_TOPE_DIARIO: ${IA_TOPE_DIARIO:-400}
+      PORTAL_USER: ${PORTAL_USER:-olist}
+      PORTAL_PASSWORD_HASH: ${PORTAL_PASSWORD_HASH:?Definir PORTAL_PASSWORD_HASH en .env}
+      PORTAL_SESSION_TTL_DAYS: ${PORTAL_SESSION_TTL_DAYS:-30}
+      PORTAL_SESSION_SECRET: ${PORTAL_SESSION_SECRET:-}
     volumes:
       - ./ia-logs:/app/logs
     mem_limit: 450m
@@ -45,9 +49,6 @@ services:
       - asistente-ia
     ports:
       - "80:80"
-    environment:
-      PORTAL_USER: ${PORTAL_USER:-olist}
-      PORTAL_PASSWORD_HASH: ${PORTAL_PASSWORD_HASH:?Definir PORTAL_PASSWORD_HASH en .env}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./caddy-data:/data

@@ -1,6 +1,7 @@
 # Portal Olist Analytics + Asistente IA de datos (issue #12)
 
-App Streamlit servida en `http://<IP>/portal/` detrás de una **puerta con contraseña única** (Caddy).
+App Streamlit servida en `http://<IP>/portal/` detrás de Caddy, con **pantalla de login propia en Streamlit**
+y sesión persistente en el navegador (cookie firmada con HMAC-SHA256).
 Tiene dos pestañas: **Dashboards** (tableros de Metabase con enlace público, embebidos) y
 **Asistente IA** (preguntas en lenguaje natural → SQL de solo lectura sobre `gold`).
 

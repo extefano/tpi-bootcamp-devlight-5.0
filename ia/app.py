@@ -1,11 +1,21 @@
 """Portal Olist Analytics: pestañas Dashboards (Metabase público) y Asistente IA.
 
-Se sirve detrás de Caddy (contraseña única) en /portal/.
+Se sirve detrás de Caddy en /portal/ con login integrado en Streamlit y cookie de sesión.
 """
 
 import streamlit as st
 
-st.set_page_config(page_title="Olist Analytics", page_icon=":material/insights:", layout="wide")
+from nucleo.auth import exigir_login, render_sidebar_sesion
+
+st.set_page_config(
+    page_title="Olist Analytics",
+    page_icon=":material/insights:",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
+
+exigir_login()
+render_sidebar_sesion()
 
 paginas = [
     st.Page("vistas/dashboards.py", title="Dashboards", icon=":material/dashboard:", default=True),
