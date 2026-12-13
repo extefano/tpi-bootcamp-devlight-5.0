@@ -9,21 +9,25 @@ from __future__ import annotations
 import json
 import os
 import time
-from dataclasses import asdict, dataclass, field
+from collections import OrderedDict
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
+import threading
 from typing import Any
 
 import psycopg
 
 from .config import Config
 from .db import ejecutar_select
-from .llm import HERRAMIENTA_RESPONDER, ClienteLLM
+from .llm import HERRAMIENTA_RESPONDER, ClienteLLM, ErrorLLM
 from .redaccion import redactar
 from .validador import ErrorValidacion, validar
 
 MAX_TURNOS_MEMORIA = 3
+CACHE_TTL_S = 86_400
+CACHE_MAX_ENTRADAS = 128
 
 
 @dataclass
@@ -44,6 +48,68 @@ class Resultado:
     tokens_in: int = 0
     tokens_out: int = 0
     segundos: float = 0.0
+    desde_cache: bool = False
+
+
+class _CacheRespuestas:
+    """Caché LRU en memoria con TTL para preguntas independientes repetidas."""
+
+    def __init__(self, ttl_s: int = CACHE_TTL_S, max_entradas: int = CACHE_MAX_ENTRADAS) -> None:
+        self._ttl_s = ttl_s
+        self._max_entradas = max_entradas
+        self._lock = threading.Lock()
+        self._datos: OrderedDict[str, tuple[float, Resultado]] = OrderedDict()
+
+    @staticmethod
+    def _clave(pregunta: str) -> str:
+        return " ".join(pregunta.strip().lower().split())
+
+    def obtener(self, pregunta: str) -> Resultado | None:
+        clave = self._clave(pregunta)
+        ahora = time.monotonic()
+        with self._lock:
+            item = self._datos.get(clave)
+            if item is None:
+                return None
+            expira, res = item
+            if ahora > expira:
+                del self._datos[clave]
+                return None
+            self._datos.move_to_end(clave)
+            return replace(
+                res,
+                pregunta=pregunta,
+                tokens_in=0,
+                tokens_out=0,
+                segundos=0.0,
+                desde_cache=True,
+            )
+
+    def guardar(self, pregunta: str, res: Resultado) -> None:
+        clave = self._clave(pregunta)
+        expira = time.monotonic() + self._ttl_s
+        with self._lock:
+            self._datos[clave] = (expira, res)
+            self._datos.move_to_end(clave)
+            while len(self._datos) > self._max_entradas:
+                self._datos.popitem(last=False)
+
+    def limpiar(self) -> None:
+        with self._lock:
+            self._datos.clear()
+
+
+_CACHE = _CacheRespuestas()
+
+
+def obtener_cache(pregunta: str) -> Resultado | None:
+    """Devuelve una respuesta cacheada (si existe y está vigente) para preguntas sin historial."""
+    return _CACHE.obtener(pregunta)
+
+
+def limpiar_cache() -> None:
+    """Vacía la caché en memoria (útil en tests o tras recargar gold)."""
+    _CACHE.limpiar()
 
 
 @lru_cache(maxsize=1)
@@ -110,18 +176,41 @@ def _mensaje_error(exc: Exception) -> str:
 
 def responder(pregunta: str, historial: list[Resultado], cfg: Config, llm: ClienteLLM) -> Resultado:
     t0 = time.monotonic()
+    if not historial:
+        en_cache = _CACHE.obtener(pregunta)
+        if en_cache is not None:
+            en_cache.segundos = round(time.monotonic() - t0, 2)
+            return en_cache
+
     res = Resultado(tipo="error", pregunta=pregunta)
-    mensajes = _mensajes_historial(historial) + [{"role": "user", "content": [{"text": pregunta}]}]
+    pregunta_envuelta = f"<pregunta_usuario>\n{pregunta}\n</pregunta_usuario>"
+    mensajes = _mensajes_historial(historial) + [{"role": "user", "content": [{"text": pregunta_envuelta}]}]
 
     for intento in range(1, cfg.max_reintentos + 2):
         res.intentos = intento
-        r = llm.conversar(contexto_sistema(), mensajes, HERRAMIENTA_RESPONDER)
+        try:
+            r = llm.conversar(contexto_sistema(), mensajes, HERRAMIENTA_RESPONDER)
+        except ErrorLLM as exc:
+            res.tipo = "error"
+            res.respuesta = str(exc)
+            res.errores_intermedios.append(str(exc))
+            break
         res.tokens_in += r.tokens_in
         res.tokens_out += r.tokens_out
 
+        if r.stop_reason == "guardrail_intervened":
+            res.tipo = "fuera_de_alcance"
+            res.respuesta = "La consulta fue bloqueada por las políticas de seguridad del asistente."
+            break
+
         if r.tool_use is None:
             mensajes.append({"role": "assistant", "content": r.contenido})
-            mensajes.append({"role": "user", "content": [{"text": "Respondé usando la herramienta `responder`."}]})
+            aviso = (
+                "Tu respuesta se truncó por límite de tokens. Respondé de forma concisa usando la herramienta `responder`."
+                if r.stop_reason == "max_tokens"
+                else "Respondé usando la herramienta `responder`."
+            )
+            mensajes.append({"role": "user", "content": [{"text": aviso}]})
             continue
 
         entrada = r.tool_use.get("input") or {}
@@ -168,10 +257,22 @@ def responder(pregunta: str, historial: list[Resultado], cfg: Config, llm: Clien
 
         res.tipo = "consulta"
         res.sql, res.columnas, res.filas, res.truncado = sql_final, columnas, filas, truncado
-        texto, grafico, tin, tout, ok = redactar(llm, pregunta, res.supuestos, columnas, filas, truncado)
+        try:
+            texto, grafico, tin, tout, ok = redactar(llm, pregunta, res.supuestos, columnas, filas, truncado)
+        except ErrorLLM as exc:
+            res.errores_intermedios.append(str(exc))
+            texto, grafico, tin, tout, ok = (
+                res.explicacion or f"Consulta ejecutada correctamente ({len(filas)} filas).",
+                None,
+                0,
+                0,
+                False,
+            )
         res.respuesta, res.grafico, res.respuesta_validada = texto, grafico, ok
         res.tokens_in += tin
         res.tokens_out += tout
+        if not historial:
+            _CACHE.guardar(pregunta, res)
         break
     else:
         res.tipo = "error"

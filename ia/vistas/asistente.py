@@ -5,7 +5,7 @@ import uuid
 import pandas as pd
 import streamlit as st
 
-from nucleo.agente import Resultado, registrar, responder
+from nucleo.agente import Resultado, obtener_cache, registrar, responder
 from nucleo.config import cargar
 from nucleo.limites import Limitador
 from nucleo.llm import ClienteLLM
@@ -79,6 +79,8 @@ def _mostrar(res: Resultado) -> None:
 
     st.markdown(res.respuesta)
     meta = [":material/verified_user: Consulta de solo lectura validada", f"{len(res.filas)} fila(s)", f"{res.segundos:.1f} s"]
+    if res.desde_cache:
+        meta.append(":material/bolt: desde caché")
     if res.truncado:
         meta.append("resultado recortado")
     if not res.respuesta_validada:
@@ -141,7 +143,8 @@ if pregunta:
     with st.chat_message("user"):
         st.markdown(pregunta)
     with st.chat_message("assistant"):
-        ok, motivo = _limitador().permitir(st.session_state["sesion_id"])
+        en_cache = not st.session_state["chat"] and obtener_cache(pregunta) is not None
+        ok, motivo = (True, "") if en_cache else _limitador().permitir(st.session_state["sesion_id"])
         if not ok:
             st.warning(motivo)
         else:

@@ -7,6 +7,28 @@ from typing import Any
 
 import boto3
 from botocore.config import Config as BotoConfig
+from botocore.exceptions import BotoCoreError, ClientError
+
+
+class ErrorLLM(Exception):
+    """Error controlado al invocar Amazon Bedrock (mensaje listo para el usuario)."""
+
+
+_MENSAJES_BEDROCK: dict[str, str] = {
+    "ThrottlingException": (
+        "El servicio de IA está recibiendo muchas consultas en este momento. "
+        "Esperá unos segundos y volvé a intentar."
+    ),
+    "ModelTimeoutException": (
+        "La consulta tardó demasiado en procesarse. Probá con una pregunta más específica."
+    ),
+    "ServiceUnavailableException": (
+        "El servicio de Amazon Bedrock no está disponible temporalmente. Intentá de nuevo en unos momentos."
+    ),
+    "AccessDeniedException": (
+        "No hay permisos configurados para invocar el modelo de IA en este entorno."
+    ),
+}
 
 HERRAMIENTA_RESPONDER: dict[str, Any] = {
     "toolSpec": {
@@ -64,6 +86,7 @@ class RespuestaLLM:
     tool_use: dict[str, Any] | None
     tokens_in: int = 0
     tokens_out: int = 0
+    stop_reason: str = ""
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -83,14 +106,34 @@ class ClienteLLM:
         herramienta: dict[str, Any],
         max_tokens: int = 1500,
     ) -> RespuestaLLM:
-        r = self._cliente.converse(
-            modelId=self.model_id,
-            system=[{"text": sistema}],
-            messages=mensajes,
-            toolConfig={"tools": [herramienta], "toolChoice": {"any": {}}},
-            inferenceConfig={"temperature": 0, "maxTokens": max_tokens},
-        )
-        contenido = r["output"]["message"]["content"]
+        try:
+            r = self._cliente.converse(
+                modelId=self.model_id,
+                system=[{"text": sistema}],
+                messages=mensajes,
+                toolConfig={"tools": [herramienta], "toolChoice": {"any": {}}},
+                inferenceConfig={"temperature": 0, "maxTokens": max_tokens},
+            )
+        except ClientError as exc:
+            codigo = (exc.response.get("Error") or {}).get("Code", "")
+            msg = _MENSAJES_BEDROCK.get(
+                codigo,
+                "El servicio de IA devolvió un error inesperado. Intentá nuevamente en unos segundos.",
+            )
+            raise ErrorLLM(msg) from exc
+        except BotoCoreError as exc:
+            raise ErrorLLM(
+                "No se pudo conectar con Amazon Bedrock. Intentá nuevamente en unos segundos."
+            ) from exc
+
+        stop_reason = str(r.get("stopReason") or "")
+        contenido = r.get("output", {}).get("message", {}).get("content") or []
         tool_use = next((c["toolUse"] for c in contenido if "toolUse" in c), None)
         uso = r.get("usage", {})
-        return RespuestaLLM(contenido, tool_use, uso.get("inputTokens", 0), uso.get("outputTokens", 0))
+        return RespuestaLLM(
+            contenido,
+            tool_use,
+            uso.get("inputTokens", 0),
+            uso.get("outputTokens", 0),
+            stop_reason=stop_reason,
+        )
