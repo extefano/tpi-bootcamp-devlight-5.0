@@ -1,6 +1,10 @@
 # Infraestructura AWS reproducible — Terraform (`infra/terraform/`)
 
-Este módulo replica de forma automatizada toda la arquitectura definida en la guía ClickOps (`docs/tutoriales/instructivo-aws-clickops.html`), permitiendo levantar el entorno completo en cualquier cuenta AWS nueva en pocos minutos:
+> **⚠️ IMPORTANTE — NO ejecutar `terraform apply` sobre la cuenta compartida del equipo (Issue #8):**
+> La infraestructura productiva del TPI fue desplegada mediante **ClickOps** (`docs/tutoriales/instructivo-aws-clickops.html`) y luego evolucionó con nombres y componentes adicionales (Python `3.14`, `t3.small` + Elastic IP, EventBridge Scheduler, SNS, SSM Trigger, Bedrock Nova 2 Lite, CloudWatch y Caddy HTTPS).
+> Este módulo se conserva como **plantilla IaC de referencia** para replicar la base en una **cuenta AWS nueva/limpia**. Correr `terraform apply` sobre la cuenta compartida duplicaría recursos y fallaría por colisión de nombres.
+
+Este módulo replica de forma automatizada la arquitectura base definida en la guía ClickOps (`docs/tutoriales/instructivo-aws-clickops.html`), permitiendo levantar el entorno desde cero en una cuenta AWS nueva en pocos minutos:
 
 - **Zero-Spend Budget** (`budgets.tf`): alerta por email ante gasto real o *forecast* > \$0.00.
 - **S3 Bronze privado** (`s3.tf`): cifrado SSE-S3, acceso público bloqueado y expiración automática a 30 días.
