@@ -1,0 +1,56 @@
+# Portal con contraseña única + Asistente IA (issue #12).
+# Se usa junto con los otros archivos de compose:
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml -f docker-compose.portal.yml up -d --build
+# - Metabase deja de publicar el puerto 4000: solo se accede por la puerta (Caddy, puerto 80).
+# - Variables nuevas en infra/docker/.env: ver .env.example (sección "Portal + Asistente IA").
+services:
+  metabase-app:
+    ports: !reset []
+    environment:
+      MB_SITE_URL: ${PORTAL_PUBLIC_URL:-}
+      MB_ENABLE_PUBLIC_SHARING: "true"
+
+  asistente-ia:
+    build:
+      context: ../../ia
+    image: olist-asistente-ia:latest
+    container_name: olist-asistente-ia
+    restart: unless-stopped
+    depends_on:
+      postgres-dw:
+        condition: service_healthy
+    environment:
+      IA_DB_HOST: postgres-dw
+      IA_DB_PORT: "5432"
+      IA_DB_USER: ia_ro
+      IA_DB_PASSWORD: ${IA_DB_PASSWORD:?Definir IA_DB_PASSWORD en .env}
+      IA_DB_NAME: ${DW_POSTGRES_DB:-olist_dw}
+      IA_METABASE_DB_NAME: ${MB_DB_NAME:-metabase_app}
+      BEDROCK_MODEL_ID: ${BEDROCK_MODEL_ID:-us.amazon.nova-2-lite-v1:0}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-2}
+      IA_PREGUNTAS_POR_MINUTO: ${IA_PREGUNTAS_POR_MINUTO:-6}
+      IA_TOPE_DIARIO: ${IA_TOPE_DIARIO:-400}
+    volumes:
+      - ./ia-logs:/app/logs
+    mem_limit: 450m
+    networks:
+      - olist-net
+
+  portal:
+    image: caddy:2.8.4-alpine
+    container_name: olist-portal
+    restart: unless-stopped
+    depends_on:
+      - metabase-app
+      - asistente-ia
+    ports:
+      - "80:80"
+    environment:
+      PORTAL_USER: ${PORTAL_USER:-olist}
+      PORTAL_PASSWORD_HASH: ${PORTAL_PASSWORD_HASH:?Definir PORTAL_PASSWORD_HASH en .env}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy-data:/data
+    mem_limit: 64m
+    networks:
+      - olist-net

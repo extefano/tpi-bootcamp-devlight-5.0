@@ -1,0 +1,52 @@
+# Portal Olist Analytics + Asistente IA de datos (issue #12)
+
+App Streamlit servida en `http://<IP>/portal/` detrás de una **puerta con contraseña única** (Caddy).
+Tiene dos pestañas: **Dashboards** (tableros de Metabase con enlace público, embebidos) y
+**Asistente IA** (preguntas en lenguaje natural → SQL de solo lectura sobre `gold`).
+
+## Cómo responde una pregunta
+
+```mermaid
+flowchart LR
+  P[Pregunta] --> IA[Nova 2 Lite en Bedrock<br/>salida estructurada: consulta / aclaracion / fuera_de_alcance]
+  IA --> V[Validador sqlglot<br/>solo SELECT sobre gold + reglas de negocio + LIMIT]
+  V -- rechaza --> IA
+  V --> DB[(Postgres rol ia_ro<br/>READ ONLY + timeout 15 s)]
+  DB -- error --> IA
+  DB --> R[Redacción anclada a los datos<br/>solo números de la tabla]
+  R --> UI[Respuesta + supuestos + gráfico + tabla + SQL]
+```
+
+Capas de defensa (de la más fuerte a la más débil):
+
+| Capa | Qué garantiza | Dónde |
+|---|---|---|
+| Rol `ia_ro` + transacción `READ ONLY` + `statement_timeout` | Imposible escribir; consultas largas se cortan | `infra/docker/sql/10_rol_ia_ro.sql`, `nucleo/db.py` |
+| Validador con parser SQL | 1 sola sentencia `SELECT`, solo `gold.*`, sin funciones de sistema, `LIMIT` | `nucleo/validador.py` |
+| Reglas de negocio | `es_venta_valida` en montos, `es_entregado` en tiempos, nunca `AVG(ratio_flete)`, nunca unir los 2 hechos | `nucleo/validador.py` |
+| Salida estructurada | La IA solo puede devolver consulta / aclaración / fuera de alcance | `nucleo/llm.py` |
+| Contexto curado | Esquema, reglas y consultas verificadas | `nucleo/contexto_gold.md` |
+| Reintento con el error | Hasta 2 correcciones | `nucleo/agente.py` |
+| Redacción anclada | Si la IA menciona un número que no está en la tabla, se descarta el texto | `nucleo/redaccion.py` |
+| Límite de uso | Preguntas/minuto por sesión y tope diario | `nucleo/limites.py` |
+
+Repreguntas: se recuerdan las últimas 3 consultas de la sesión.
+
+## Operación
+
+```bash
+cd infra/docker
+docker compose -f docker-compose.yml -f docker-compose.local.yml -f docker-compose.portal.yml up -d --build
+# Tests del validador y de la redacción
+docker exec olist-asistente-ia python -m pytest -q tests
+# Examen automático (llama a Bedrock; ~20 preguntas)
+docker exec olist-asistente-ia python -m eval.run_eval
+# Bitácora de preguntas
+tail -f ia-logs/consultas.jsonl
+```
+
+Publicar un tablero en el portal: en Metabase (con usuario del equipo) → abrir el tablero → **Compartir → Crear enlace público**.
+Aparece solo en la pestaña Dashboards (se refresca cada minuto).
+
+Permisos AWS: el rol de la EC2 (`olist-ec2-dw-role`) necesita `bedrock:InvokeModel` sobre Nova 2 Lite
+(política `OlistBedrockNovaInvokePolicy`). La EC2 debe tener IMDSv2 con *hop limit* 2 para que el contenedor use el rol.

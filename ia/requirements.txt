@@ -1,0 +1,7 @@
+streamlit==1.46.1
+boto3>=1.38,<2
+psycopg[binary]>=3.2,<4
+pandas>=2.2,<3
+sqlglot>=26.0,<27
+PyYAML>=6.0,<7
+pytest>=8,<9
