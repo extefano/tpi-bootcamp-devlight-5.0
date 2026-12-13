@@ -1,9 +1,10 @@
-# Puerta única del portal Olist Analytics (puerto 80).
+# Puerta única del portal Olist Analytics (HTTP :80 por defecto; HTTPS automático en :443 si
+# PORTAL_SITE_ADDRESS se configura con un dominio público, ej. olist-g10.dev.ar).
 # Pide UNA contraseña compartida (basic auth) y el navegador la recuerda durante la sesión.
 #   /           -> redirige a /portal/
 #   /portal/*   -> app Streamlit (pestañas Dashboards + Asistente IA)
 #   resto       -> Metabase (enlaces públicos embebidos y edición del equipo con su usuario)
-:80 {
+{$PORTAL_SITE_ADDRESS::80} {
 	encode gzip
 
 	basic_auth {
