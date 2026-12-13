@@ -531,21 +531,21 @@
       <span class="eyebrow">TPI Bootcamp Devlight 5.0 · Guía AWS ClickOps → IaC</span>
       <h1>Despliegue en AWS: Zero-Spend Budget, S3, IAM, Lambda y EC2 + Metabase</h1>
       <p class="subtitle">
-        Instructivo paso a paso para levantar la arquitectura <strong>Medallion ELT (Bronze → Silver → Gold)</strong> en una cuenta gratuita de AWS sin sorpresas en la factura, y luego replicarla en minutos con <strong>Terraform + Ansible</strong>.
+        Instructivo paso a paso para levantar la arquitectura <strong>Medallion ELT en Python (Bronze → Silver → Gold · 8 tablas OLAP)</strong> en AWS cuidando el presupuesto, alineado con las <strong>Issues #2, #3 y #4</strong>, y replicable luego con <strong>Terraform + Ansible</strong>.
       </p>
 
       <div class="arch-flow" aria-label="Flujo de arquitectura">
-        <span class="arch-step accent">0. Zero-Spend Budget ($0)</span>
+        <span class="arch-step accent">0. Budget ($0)</span>
         <span class="arch-arrow">→</span>
         <span class="arch-step">1. Supabase RO</span>
         <span class="arch-arrow">→</span>
         <span class="arch-step">2. AWS S3</span>
         <span class="arch-arrow">→</span>
-        <span class="arch-step">3. AWS IAM</span>
+        <span class="arch-step">3. IAM (+SSM/SNS)</span>
         <span class="arch-arrow">→</span>
-        <span class="arch-step">4. AWS Lambda</span>
+        <span class="arch-step">4. Lambda</span>
         <span class="arch-arrow">→</span>
-        <span class="arch-step accent">5. EC2 + Docker + Metabase</span>
+        <span class="arch-step accent">5. EC2 + Python ELT + Metabase</span>
       </div>
 
       <div class="progress-wrap">
@@ -559,12 +559,12 @@
       </div>
 
       <nav class="nav-pills" aria-label="Navegación rápida">
-        <a class="nav-pill" href="#paso-0">Paso 0 · Zero-Spend Budget</a>
+        <a class="nav-pill" href="#paso-0">Paso 0 · Budget</a>
         <a class="nav-pill" href="#paso-1">Paso 1 · Supabase RO</a>
         <a class="nav-pill" href="#paso-2">Paso 2 · S3 Bronze</a>
         <a class="nav-pill" href="#paso-3">Paso 3 · IAM Roles</a>
         <a class="nav-pill" href="#paso-4">Paso 4 · Lambda</a>
-        <a class="nav-pill" href="#paso-5">Paso 5 · EC2 + Docker</a>
+        <a class="nav-pill" href="#paso-5">Paso 5 · EC2 + ELT + Metabase</a>
         <a class="nav-pill" href="#paso-6">Paso 6 · Escalar y IaC</a>
       </nav>
     </header>
@@ -573,7 +573,7 @@
     <section class="section-card">
       <div class="section-header">
         <span class="step-badge">$0</span>
-        <h2>Reglas de oro para mantener la cuenta en $0.00 (Free Tier)</h2>
+        <h2>Reglas de oro para mantener la cuenta en $0.00 (Free Tier / Free Plan)</h2>
       </div>
       <div class="table-wrap">
         <table>
@@ -592,12 +592,12 @@
             </tr>
             <tr>
               <td><strong>AWS Budgets</strong></td>
-              <td>Zero-Spend Budget (alertas gasto <strong>actual y forecast</strong> &gt; $0.00)</td>
-              <td><strong>$0</strong> (hasta 2 budgets gratis)</td>
+              <td>Zero-Spend Budget (actual + forecast &gt; $0.00) y/o budget mensual del equipo</td>
+              <td><strong>$0</strong> (primeros 2 budgets gratis)</td>
             </tr>
             <tr>
               <td><strong>AWS S3</strong></td>
-              <td>1 bucket privado, 9 archivos <code>.csv.gz</code> (~35 MB totales)</td>
+              <td>1 bucket privado, 9 archivos <code>.csv.gz</code> (~35–41 MB totales)</td>
               <td><strong>$0</strong> (5 GB Free Tier)</td>
             </tr>
             <tr>
@@ -606,9 +606,14 @@
               <td><strong>$0</strong> (Always Free: 1M req/mes)</td>
             </tr>
             <tr>
+              <td><strong>AWS SSM / SNS</strong></td>
+              <td>SSM Session Manager / Run Command + notificaciones email de <code>orchestrator.py</code></td>
+              <td><strong>$0</strong> (SSM estándar y 1.000 emails SNS/mes gratis)</td>
+            </tr>
+            <tr>
               <td><strong>AWS EC2 (Desarrollo)</strong></td>
               <td>1 sola <code>t3.micro</code> (1 GB RAM + <strong>2 GB swap</strong>, disco 20 GB gp3)</td>
-              <td><strong>$0</strong> (750 h/mes compartidas)</td>
+              <td><strong>$0</strong> (750 h/mes Free Tier / créditos Free Plan)</td>
             </tr>
             <tr>
               <td><strong>AWS EC2 (Entrega/Demo)</strong></td>
@@ -619,7 +624,7 @@
         </table>
       </div>
       <div class="callout warn">
-        <strong>Nunca hagas esto en Free Tier:</strong> no pongas Lambda dentro de una VPC con NAT Gateway (~USD 32/mes), no crees un Load Balancer ALB (~USD 16+/mes), no dejes Elastic IPs sin asociar y no prendas 2 EC2 en simultáneo 24/7 en la misma cuenta.
+        <strong>Nunca hagas esto en Free Tier / Free Plan:</strong> no pongas Lambda dentro de una VPC con NAT Gateway (~USD 32/mes), no crees un Load Balancer ALB (~USD 16+/mes), no dejes Elastic IPs sin asociar y no prendas 2 EC2 en simultáneo 24/7 en la misma cuenta.
       </div>
     </section>
 
@@ -630,6 +635,9 @@
         <h2>Paso 0 (Obligatorio): Configurar el Zero-Spend Budget en AWS</h2>
       </div>
       <p><strong>Hacé este paso antes de crear S3, Lambda o EC2.</strong> Te asegura recibir un correo apenas tu gasto real o proyectado (<em>forecast</em>) supere los $0.00.</p>
+      <div class="callout">
+        <strong>Si usás la cuenta compartida del equipo:</strong> si ya existe un presupuesto mensual configurado (por ejemplo, un límite mensual sobre créditos del Free Plan), igual podés crear este <strong>Zero-Spend Budget</strong> como tu <strong>2.º budget gratuito</strong> ($0) para recibir una alerta temprana apenas se consuma el primer centavo.
+      </div>
       <div class="click-path">AWS Console → Billing and Cost Management → Budgets and Planning → Budgets → Create budget</div>
       <ol>
         <li>En <strong>Budget setup</strong>, elegí <strong>Use a template (simplified)</strong>.</li>
@@ -643,7 +651,7 @@
       </div>
       <label class="check-item" data-step="step-0">
         <input type="checkbox" />
-        <span>Paso 0 completado: Zero-Spend Budget activo y Healthy en AWS Billing.</span>
+        <span>Paso 0 completado: Budget(s) de control de costos activos y Healthy en AWS Billing.</span>
       </label>
     </section>
 
@@ -725,7 +733,7 @@ END $$;</code></pre>
         <span class="step-badge">3</span>
         <h2>Paso 3: Crear Policies y Roles IAM (Mínimo Privilegio)</h2>
       </div>
-      <p>Usamos <strong>IAM Roles</strong> en lugar de Access Keys hardcodeadas: Lambda solo puede <strong>escribir</strong> en S3 y EC2 solo puede <strong>leer</strong> de S3.</p>
+      <p>Usamos <strong>IAM Roles</strong> en lugar de Access Keys hardcodeadas: Lambda solo puede <strong>escribir</strong> en S3 y EC2 solo puede <strong>leer</strong> de S3 (más acceso seguro por <strong>AWS SSM</strong> y notificación opcional por <strong>SNS</strong> para <code>scripts/orchestrator.py</code>).</p>
 
       <div class="two-col">
         <div class="mini-panel">
@@ -738,11 +746,12 @@ END $$;</code></pre>
           </ol>
         </div>
         <div class="mini-panel">
-          <p class="mini-title">Rol B · EC2 (lectura S3) <span class="tag">GetObject</span></p>
+          <p class="mini-title">Rol B · EC2 (S3 + SSM + SNS) <span class="tag">GetObject + SSM</span></p>
           <ol>
             <li><strong>IAM → Policies → Create policy → JSON</strong>: pegá la policy de lectura (reemplazando <code>&lt;TU_BUCKET&gt;</code>) y guardala como <code>OlistBronzeS3ReadPolicy</code>.</li>
             <li><strong>IAM → Roles → Create role → AWS service → EC2</strong>.</li>
-            <li>Adjuntá <code>OlistBronzeS3ReadPolicy</code>.</li>
+            <li>Adjuntá <code>OlistBronzeS3ReadPolicy</code> + la policy administrada de AWS <code>AmazonSSMManagedInstanceCore</code> (<strong>$0</strong>, habilita SSM Session Manager y Run Command).</li>
+            <li><em>(Opcional SNS)</em> Si vas a configurar <code>SNS_TOPIC_ARN</code> en el orquestador, adjuntá también <code>OlistOrchestratorSnsPublishPolicy</code> (JSON 3).</li>
             <li>Nombralo <code>olist-ec2-dw-role</code> (crea automáticamente el Instance Profile).</li>
           </ol>
         </div>
@@ -797,9 +806,29 @@ END $$;</code></pre>
   ]
 }</code></pre>
       </div>
+
+      <h3>JSON 3 (Opcional): <code>OlistOrchestratorSnsPublishPolicy</code> (notificaciones de <code>orchestrator.py</code>)</h3>
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-label">IAM Policy JSON · Publicar alertas en Amazon SNS</span>
+          <button class="copy-btn" type="button" data-target="code-iam-sns">Copiar</button>
+        </div>
+        <pre id="code-iam-sns"><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "PublishOrchestratorAlerts",
+      "Effect": "Allow",
+      "Action": ["sns:Publish"],
+      "Resource": "arn:aws:sns:us-east-2:&lt;ACCOUNT_ID&gt;:&lt;TU_SNS_TOPIC&gt;"
+    }
+  ]
+}</code></pre>
+      </div>
+
       <label class="check-item" data-step="step-3">
         <input type="checkbox" />
-        <span>Paso 3 completado: Roles <code>olist-lambda-bronze-role</code> y <code>olist-ec2-dw-role</code> creados con mínimo privilegio.</span>
+        <span>Paso 3 completado: Roles <code>olist-lambda-bronze-role</code> y <code>olist-ec2-dw-role</code> (con <code>AmazonSSMManagedInstanceCore</code>) creados con mínimo privilegio.</span>
       </label>
     </section>
 
@@ -810,8 +839,12 @@ END $$;</code></pre>
         <h2>Paso 4: Crear Layer y Función AWS Lambda (Extracción Bronze)</h2>
       </div>
 
+      <div class="callout warn">
+        <strong>Importante (Issue #4):</strong> asegurate de subir la versión de <code>lambda/extract_olist_bronze.py</code> que incluye <code>SET LOCAL statement_timeout = 0;</code> y escritura bufferizada (rama <code>ELT_Prueba</code> / <code>main</code> una vez mergeado el PR de #4). Sin ese ajuste, Supabase corta la extracción de <code>geolocalizacion</code> (~1 M filas) a los 2 minutos.
+      </div>
+
       <h3>4.1 Generar y subir el Lambda Layer de <code>psycopg[binary]</code></h3>
-      <p>Desde tu PC (o en esta misma VM) corré el script del repo para generar el ZIP compatible con Python 3.12 en Linux <code>x86_64</code>:</p>
+      <p>Desde tu PC (o en una VM Linux) corré el script del repo para generar el ZIP compatible con Python 3.12 en Linux <code>x86_64</code>:</p>
       <div class="code-box">
         <div class="code-bar">
           <span class="code-label">Terminal · Construir Layer ZIP</span>
@@ -836,12 +869,12 @@ END $$;</code></pre>
         <li><strong>Additional configurations:</strong> dejá <strong>Enable VPC DESACTIVADO</strong> (evita NAT Gateway pago). Clic en <strong>Create function</strong>.</li>
         <li>En la pestaña <strong>Code</strong>:
           <ul>
-            <li>Renombrá o reemplazá el archivo por el contenido de <code>lambda/extract_olist_bronze.py</code> y en <strong>Runtime settings → Handler</strong> poné <code>extract_olist_bronze.lambda_handler</code> (o dejá el archivo como <code>lambda_function.py</code> con <code>lambda_function.lambda_handler</code>).</li>
+            <li>Renombrá o reemplazá el archivo por el contenido actualizado de <code>lambda/extract_olist_bronze.py</code> y en <strong>Runtime settings → Handler</strong> poné <code>extract_olist_bronze.lambda_handler</code> (o dejá el archivo como <code>lambda_function.py</code> con <code>lambda_function.lambda_handler</code>).</li>
             <li>Abajo en <strong>Layers → Add a layer → Custom layers</strong>: agregá <code>tpi-olist-psycopg-py312</code>.</li>
             <li>Clic en <strong>Deploy</strong>.</li>
           </ul>
         </li>
-        <li>En <strong>Configuration → General configuration → Edit</strong>: Memory <code>512 MB</code>, Timeout <code>2 min 0 sec</code>.</li>
+        <li>En <strong>Configuration → General configuration → Edit</strong>: Memory <code>512 MB</code>, Timeout <strong><code>5 min 0 sec</code></strong> (la extracción completa demora ~77 s; darle 5 min evita cortes ante picos de latencia sin costo extra).</li>
         <li>En <strong>Configuration → Environment variables → Edit</strong>, agregá:
           <ul>
             <li><code>OLIST_RO_DSN</code> = tu DSN de solo lectura del Paso 1</li>
@@ -857,7 +890,7 @@ END $$;</code></pre>
       </div>
       <label class="check-item" data-step="step-4">
         <input type="checkbox" />
-        <span>Paso 4 completado: Lambda ejecutó con éxito y los 9 archivos <code>.csv.gz</code> + <code>manifest.json</code> están en S3.</span>
+        <span>Paso 4 completado: Lambda ejecutó con éxito (<code>1.551.698</code> filas) y los 9 archivos <code>.csv.gz</code> + <code>manifest.json</code> están en S3.</span>
       </label>
     </section>
 
@@ -865,7 +898,7 @@ END $$;</code></pre>
     <section class="section-card" id="paso-5">
       <div class="section-header">
         <span class="step-badge">5</span>
-        <h2>Paso 5: Lanzar EC2 (<code>t3.micro</code> + 2 GB swap) y levantar Docker + Metabase</h2>
+        <h2>Paso 5: Lanzar EC2 (<code>t3.micro</code> + 2 GB swap), correr el ELT en Python y levantar Metabase</h2>
       </div>
 
       <h3>5.1 Lanzar la instancia en AWS Console</h3>
@@ -874,20 +907,20 @@ END $$;</code></pre>
         <li><strong>Name:</strong> <code>tpi-olist-dw-metabase</code></li>
         <li><strong>AMI:</strong> <strong>Ubuntu Server 24.04 LTS (HVM), SSD Volume Type</strong> (64-bit x86, <em>Free tier eligible</em>).</li>
         <li><strong>Instance type:</strong> <code>t3.micro</code> (<em>Free tier eligible</em>, 1 GB RAM — agregamos 2 GB de swap abajo; para la demo final podés subir a <code>t3.small</code> en 2 minutos).</li>
-        <li><strong>Key pair:</strong> creá uno nuevo (ej. <code>tpi-olist-key</code>, RSA, <code>.pem</code>) y guardá el archivo descargado.</li>
+        <li><strong>Key pair:</strong> creá uno nuevo (ej. <code>tpi-olist-key</code>, RSA, <code>.pem</code>) y guardá el archivo descargado (si adjuntaste <code>AmazonSSMManagedInstanceCore</code> en el Paso 3, también vas a poder entrar sin SSH usando <em>EC2 → Connect → Session Manager</em>).</li>
         <li><strong>Network settings → Create security group</strong> (<code>olist-dw-metabase-sg</code>):
           <ul>
-            <li>Regla 1: <strong>SSH (puerto 22)</strong> → Source: <strong>My IP</strong>.</li>
+            <li>Regla 1: <strong>SSH (puerto 22)</strong> → Source: <strong>My IP</strong> (opcional si usás SSM Session Manager).</li>
             <li>Regla 2: <strong>Custom TCP (puerto 4000)</strong> → Source: <code>0.0.0.0/0</code> (acceso web a Metabase).</li>
-            <li><strong>NO abrir puerto 5432</strong>: Postgres vive solo en la red interna Docker.</li>
+            <li><strong>NO abrir puerto 5432</strong>: Postgres nunca se expone a internet.</li>
           </ul>
         </li>
         <li><strong>Configure storage:</strong> <code>20 GiB</code> tipo <code>gp3</code> (hasta 30 GiB entra en Free Tier).</li>
-        <li><strong>Advanced details → IAM instance profile:</strong> elegí <strong><code>olist-ec2-dw-role</code></strong> (clave para descargar de S3 sin access keys).</li>
+        <li><strong>Advanced details → IAM instance profile:</strong> elegí <strong><code>olist-ec2-dw-role</code></strong> (clave para descargar de S3 sin access keys, usar SSM y publicar en SNS).</li>
         <li>Clic en <strong>Launch instance</strong> y anotá la <strong>Public IPv4 address</strong>.</li>
       </ol>
 
-      <h3>5.2 Conectarte por SSH y preparar Swap + Docker + AWS CLI</h3>
+      <h3>5.2 Conectarte por SSH (o SSM) y preparar Swap + Docker + AWS CLI + entorno Python</h3>
       <div class="code-box">
         <div class="code-bar">
           <span class="code-label">Tu PC · Conectar por SSH</span>
@@ -897,13 +930,13 @@ END $$;</code></pre>
 ssh -i tpi-olist-key.pem ubuntu@&lt;IP_PUBLICA_EC2&gt;</code></pre>
       </div>
 
-      <p>Una vez adentro de la EC2, ejecutá este bloque (crea 2 GB de swap, instala Docker Engine + Compose + AWS CLI v2 y clona el repo):</p>
+      <p>Una vez adentro de la EC2, ejecutá este bloque (crea 2 GB de swap, instala Docker Engine + Compose + AWS CLI v2 + <code>python3-venv</code>, clona el repo y deja instalado el entorno Python con <code>psycopg</code>, <code>pandas</code> y <code>boto3</code>):</p>
       <div class="code-box">
         <div class="code-bar">
           <span class="code-label">EC2 Ubuntu · Bootstrap inicial (copiar y pegar)</span>
           <button class="copy-btn" type="button" data-target="code-ec2-init">Copiar</button>
         </div>
-        <pre id="code-ec2-init"><code># 1. Swap de 2 GB (estabilidad para Postgres + Metabase en t3.micro)
+        <pre id="code-ec2-init"><code># 1. Swap de 2 GB (estabilidad para pandas + Postgres + Metabase en t3.micro)
 sudo fallocate -l 2G /swapfile
 sudo chmod 600 /swapfile
 sudo mkswap /swapfile
@@ -911,8 +944,8 @@ sudo swapon /swapfile
 echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 sudo sysctl -w vm.swappiness=20
 
-# 2. Docker Engine + Compose plugin + utilidades
-sudo apt-get update -qq && sudo apt-get install -y -qq ca-certificates curl gnupg git unzip python3 jq
+# 2. Docker Engine + Compose plugin + Python venv/pip + utilidades
+sudo apt-get update -qq && sudo apt-get install -y -qq ca-certificates curl gnupg git unzip python3 python3-venv python3-pip jq
 sudo install -m 0755 -d /etc/apt/keyrings
 sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
 sudo chmod a+r /etc/apt/keyrings/docker.asc
@@ -924,40 +957,68 @@ sudo usermod -aG docker "$USER"
 curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
 unzip -q /tmp/awscliv2.zip -d /tmp && sudo /tmp/aws/install && rm -rf /tmp/aws /tmp/awscliv2.zip
 
-# 4. Clonar repositorio y aplicar grupo docker (o reconectá SSH)
+# 4. Clonar repositorio y preparar entorno virtual Python para el ELT Medallion
 git clone https://github.com/extefano/tpi-bootcamp-devlight-5.0.git
+cd ~/tpi-bootcamp-devlight-5.0
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt boto3
+
+# 5. Aplicar grupo docker (o reconectá la sesión SSH)
 newgrp docker</code></pre>
       </div>
 
-      <h3>5.3 Levantar Postgres DW + Metabase e hidratar <code>bronze</code> desde S3</h3>
+      <h3>5.3 Levantar Postgres DW, correr <code>scripts/orchestrator.py</code> (Bronze → Silver → Gold) y encender Metabase</h3>
+      <div class="callout warn">
+        <strong>Dos detalles clave en <code>t3.micro</code> (Issue #4):</strong>
+        <ol>
+          <li><strong>Correr el ELT antes de encender Metabase:</strong> <code>step2_clean_silver.py</code> procesa ~1 M de filas de <code>geolocalizacion</code> en <code>pandas</code>. Levantar primero solo <code>postgres-dw</code>, ejecutar <code>orchestrator.py</code> y recién al terminar encender <code>metabase-app</code> evita competir por RAM con la JVM en <code>t3.micro</code>.</li>
+          <li><strong>Acceso local seguro al puerto <code>5432</code>:</strong> <code>scripts/orchestrator.py</code> se conecta a <code>127.0.0.1:5432</code>. Sumar <code>-f docker-compose.local.yml</code> bindea <code>127.0.0.1:5432:5432</code> <strong>solo en loopback interno de la EC2</strong> (nunca en <code>0.0.0.0</code>, y además el Security Group mantiene <code>:5432</code> cerrado a internet).</li>
+        </ol>
+      </div>
+
       <div class="code-box">
         <div class="code-bar">
-          <span class="code-label">EC2 Ubuntu · Docker Compose + Pull S3 → Postgres Bronze</span>
+          <span class="code-label">EC2 Ubuntu · Postgres DW → Pipeline Python (Bronze/Silver/Gold) → Metabase</span>
           <button class="copy-btn" type="button" data-target="code-ec2-up">Copiar</button>
         </div>
         <pre id="code-ec2-up"><code>cd ~/tpi-bootcamp-devlight-5.0/infra/docker
 cp .env.example .env
-nano .env   # Completá DW_POSTGRES_PASSWORD y S3_BUCKET=&lt;TU_BUCKET&gt;
+nano .env   # Completá DW_POSTGRES_PASSWORD, S3_BUCKET=&lt;TU_BUCKET&gt; (y opcional SNS_TOPIC_ARN)
 
-# Levantar Postgres DW (red interna) y Metabase (:4000)
-docker compose up -d
+# 1. Levantar primero SOLO postgres-dw (bindeado únicamente a 127.0.0.1:5432 en loopback)
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d postgres-dw
 docker compose ps
 
-# Verificar IAM Instance Profile (sin aws configure ni access keys!)
+# 2. Verificar IAM Instance Profile (sin aws configure ni access keys!)
 aws s3 ls s3://&lt;TU_BUCKET&gt;/bronze/
 
-# Hidratar las 9 tablas del schema bronze y validar conteos contra manifest.json
+# 3. Ejecutar el pipeline Medallion completo en Python (Bronze -> Silver -> Gold + Cuadratura)
 cd ~/tpi-bootcamp-devlight-5.0
-chmod +x scripts/hydrate_bronze_from_s3.sh
-./scripts/hydrate_bronze_from_s3.sh</code></pre>
+source .venv/bin/activate
+python3 scripts/orchestrator.py --s3-bucket &lt;TU_BUCKET&gt;
+# Salida esperada: 8 tablas en gold, 9 FKs, 4 vistas vw_* y cuadratura exacta:
+# hecho_pedidos = 99.441 | hecho_items_pedido = 112.650 | GMV = 15.843.553,24
+
+# 4. (Recomendado) Crear usuario de solo lectura para Metabase heredando el rol NOLOGIN gold_ro
+docker exec -i olist-postgres-dw psql -U olist_dw -d olist_dw -c \
+  "CREATE ROLE metabase_ro LOGIN PASSWORD '&lt;PASSWORD_METABASE_RO&gt;' IN ROLE gold_ro;"
+
+# 5. Encender Metabase (:4000) una vez terminado el ETL
+cd ~/tpi-bootcamp-devlight-5.0/infra/docker
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+docker compose ps</code></pre>
       </div>
 
+      <p><em>Nota:</em> <code>scripts/hydrate_bronze_from_s3.sh</code> sigue disponible en el repo únicamente como alternativa bash para recargar <code>bronze</code>; para el flujo completo de las 3 capas usá siempre <code>scripts/orchestrator.py</code> (o <code>--skip-bronze</code> si solo querés regenerar Silver y Gold).</p>
+
       <div class="callout">
-        <strong>Verificación final:</strong> esperá 2–3 minutos en el primer arranque de Metabase en <code>t3.micro</code> y abrí <code>http://&lt;IP_PUBLICA_EC2&gt;:4000</code> en tu navegador. Al configurar la fuente de datos en Metabase, usá <strong>Host:</strong> <code>postgres-dw</code>, <strong>Port:</strong> <code>5432</code>, <strong>Database:</strong> <code>olist_dw</code>.
+        <strong>Verificación final (Metabase · 3 Actos):</strong> esperá 2–3 minutos en el primer arranque de Metabase en <code>t3.micro</code> y abrí <code>http://&lt;IP_PUBLICA_EC2&gt;:4000</code>. Al agregar la base analítica en Metabase, usá <strong>Host:</strong> <code>postgres-dw</code>, <strong>Port:</strong> <code>5432</code>, <strong>Database:</strong> <code>olist_dw</code> y <strong>Username:</strong> <code>metabase_ro</code> (solo lectura sobre <code>schema gold</code>). Ya vas a ver las <strong>8 tablas OLAP</strong> y las <strong>4 vistas <code>vw_*</code></strong> listas para armar los 3 Actos del Storytelling (Issue #2, Comentario #3).
       </div>
       <label class="check-item" data-step="step-5">
         <input type="checkbox" />
-        <span>Paso 5 completado: <code>hydrate_bronze_from_s3.sh</code> verificó las 9 tablas y Metabase responde en <code>:4000</code>.</span>
+        <span>Paso 5 completado: <code>scripts/orchestrator.py</code> validó las 8 tablas de <code>gold</code> con cuadratura exacta y Metabase responde en <code>:4000</code> conectado con <code>metabase_ro</code>.</span>
       </label>
     </section>
 
@@ -973,11 +1034,14 @@ chmod +x scripts/hydrate_bronze_from_s3.sh
         <li>En <strong>EC2 → Instances</strong>, seleccioná tu instancia → <strong>Instance state → Stop instance</strong>.</li>
         <li>Una vez detenida: <strong>Actions → Instance settings → Change instance type → <code>t3.small</code> → Apply</strong>.</li>
         <li>Volvé a iniciar con <strong>Start instance</strong>.</li>
-        <li>En <code>infra/docker/.env</code>, descomentá el <strong>Perfil B (<code>t3.small</code>)</strong> (<code>METABASE_JAVA_OPTS=-Xmx900m</code>, <code>PG_SHARED_BUFFERS=256MB</code>) y corré <code>docker compose up -d</code>. Tus datos en <code>./pgdata</code> y dashboards de Metabase quedan intactos.</li>
+        <li>En <code>infra/docker/.env</code>, descomentá el <strong>Perfil B (<code>t3.small</code>)</strong> (<code>METABASE_JAVA_OPTS=-Xmx900m</code>, <code>PG_SHARED_BUFFERS=256MB</code>) y corré <code>docker compose -f docker-compose.yml -f docker-compose.local.yml up -d</code>. Tus datos en <code>./pgdata</code> y dashboards de Metabase quedan intactos.</li>
       </ol>
 
       <h3>6.2 Replicar todo en otra cuenta AWS con Terraform + Ansible</h3>
       <p>Si el día de mañana necesitás levantar este mismo entorno desde cero en la cuenta de otro integrante del equipo (sin repetir ningún click):</p>
+      <div class="callout warn">
+        <strong>Estado de IaC (Issues #2 y #4):</strong> la base en <code>infra/terraform/</code> ya aprovisiona Budgets, S3, IAM (S3 read/write), Lambda y EC2; queda como siguiente ajuste sumar en Terraform/<code>user_data.sh.tftpl</code> los permisos de <strong>AWS SSM</strong>, el Topic <strong>Amazon SNS</strong> y la ejecución automática de <code>scripts/orchestrator.py</code>.
+      </div>
       <div class="code-box">
         <div class="code-bar">
           <span class="code-label">Terraform · Levantar S3 + Budgets + IAM + Lambda + EC2</span>
@@ -1008,7 +1072,7 @@ terraform apply
     </section>
 
     <footer class="footer">
-      Repositorio <code>extefano/tpi-bootcamp-devlight-5.0</code> · Trabajo Práctico Integrador · Issue #2
+      Repositorio <code>extefano/tpi-bootcamp-devlight-5.0</code> · Trabajo Práctico Integrador · Issues #2, #3 y #4
     </footer>
   </main>
 
