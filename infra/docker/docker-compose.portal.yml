@@ -49,9 +49,14 @@ services:
       - asistente-ia
     ports:
       - "80:80"
+      - "443:443"
+    environment:
+      PORTAL_SITE_ADDRESS: ${PORTAL_SITE_ADDRESS:-:80}
+      PORTAL_PUBLIC_URL: ${PORTAL_PUBLIC_URL:-http://3.22.49.73}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./caddy-data:/data
+      - ./caddy-config:/config
     mem_limit: 64m
     networks:
       - olist-net

@@ -1,10 +1,17 @@
-# Puerta única del portal Olist Analytics (puerto 80).
+# Puerta única del portal Olist Analytics (HTTP :80 por defecto; HTTPS automático en :443 si
+# PORTAL_SITE_ADDRESS se configura con un dominio público, ej. olist-g10.dev.ar).
 # El login del portal (/portal/*) lo maneja Streamlit con cookie de sesión persistente.
 # Metabase mantiene su propio login para edición del equipo.
 #   /           -> redirige a /portal/
 #   /portal/*   -> app Streamlit (login + pestañas Dashboards y Asistente IA)
 #   resto       -> Metabase (enlaces públicos embebidos y edición del equipo con su usuario)
-:80 {
+# Redirección limpia desde la IP elástica vieja (HTTP) al dominio HTTPS oficial,
+# evitando que el navegador muestre error de certificado al entrar por http://3.22.49.73/
+http://3.22.49.73 {
+	redir {$PORTAL_PUBLIC_URL}{uri} 308
+}
+
+{$PORTAL_SITE_ADDRESS::80} {
 	encode gzip
 
 	redir / /portal/ 302

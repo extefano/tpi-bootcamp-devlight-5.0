@@ -41,5 +41,6 @@ infra/ansible/group_vars/all/vault.yml
 # Portal + Asistente IA (issue #12)
 infra/docker/ia-logs/
 infra/docker/caddy-data/
+infra/docker/caddy-config/
 infra/docker/.env.bak*
 AWS_ACCESOS.md
