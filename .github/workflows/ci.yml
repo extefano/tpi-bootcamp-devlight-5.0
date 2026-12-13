@@ -1,0 +1,54 @@
+name: CI — Tests y validación de Compose
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests-ia:
+    name: Tests unitarios (ia/)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ia
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ia/requirements.txt
+
+      - name: Instalar dependencias de ia/
+        run: pip install -r requirements.txt
+
+      - name: Ejecutar pytest
+        run: python -m pytest -v tests
+
+  validar-compose:
+    name: Validar Docker Compose
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/docker
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validar configuración combinada de docker-compose
+        env:
+          DW_POSTGRES_PASSWORD: ci_dummy_password
+          IA_DB_PASSWORD: ci_dummy_ia_password
+          PORTAL_PASSWORD_HASH: "$2a$14$ci_dummy_bcrypt_hash_placeholder"
+        run: |
+          docker compose \
+            -f docker-compose.yml \
+            -f docker-compose.local.yml \
+            -f docker-compose.portal.yml \
+            config --quiet
