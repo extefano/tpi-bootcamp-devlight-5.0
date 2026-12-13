@@ -45,12 +45,15 @@ services:
       - asistente-ia
     ports:
       - "80:80"
+      - "443:443"
     environment:
+      PORTAL_SITE_ADDRESS: ${PORTAL_SITE_ADDRESS:-:80}
       PORTAL_USER: ${PORTAL_USER:-olist}
       PORTAL_PASSWORD_HASH: ${PORTAL_PASSWORD_HASH:?Definir PORTAL_PASSWORD_HASH en .env}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./caddy-data:/data
+      - ./caddy-config:/config
     mem_limit: 64m
     networks:
       - olist-net
