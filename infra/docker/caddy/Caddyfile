@@ -4,6 +4,12 @@
 #   /           -> redirige a /portal/
 #   /portal/*   -> app Streamlit (pestañas Dashboards + Asistente IA)
 #   resto       -> Metabase (enlaces públicos embebidos y edición del equipo con su usuario)
+# Redirección limpia desde la IP elástica vieja (HTTP) al dominio HTTPS oficial,
+# evitando que el navegador muestre error de certificado al entrar por http://3.22.49.73/
+http://3.22.49.73 {
+	redir {$PORTAL_PUBLIC_URL}{uri} 308
+}
+
 {$PORTAL_SITE_ADDRESS::80} {
 	encode gzip
 
