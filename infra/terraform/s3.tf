@@ -39,4 +39,30 @@ resource "aws_s3_bucket_lifecycle_configuration" "bronze" {
       days = var.s3_expiration_days
     }
   }
+
+  rule {
+    id     = "expire-old-silver-snapshots"
+    status = "Enabled"
+
+    filter {
+      prefix = "silver/"
+    }
+
+    expiration {
+      days = var.s3_expiration_days
+    }
+  }
+
+  rule {
+    id     = "expire-old-gold-snapshots"
+    status = "Enabled"
+
+    filter {
+      prefix = "gold/"
+    }
+
+    expiration {
+      days = var.s3_expiration_days
+    }
+  }
 }
