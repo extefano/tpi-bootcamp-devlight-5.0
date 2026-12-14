@@ -55,3 +55,11 @@ Aparece solo en la pestaña Dashboards (se refresca cada minuto).
 
 Permisos AWS: el rol de la EC2 (`olist-ec2-dw-role`) necesita `bedrock:InvokeModel` sobre Nova 2 Lite
 (política `OlistBedrockNovaInvokePolicy`). La EC2 debe tener IMDSv2 con *hop limit* 2 para que el contenedor use el rol.
+
+## PWA (issue #36)
+
+El portal es instalable (Android, escritorio e iOS «Agregar a inicio»). Sin conexión muestra una pantalla offline con botón *Reintentar*; no hay caché offline de datos.
+
+- Caddy (imagen propia con `replace-response`, `infra/docker/caddy/Dockerfile`) sirve `/portal/manifest.webmanifest`, `/portal/sw.js`, `/portal/offline.html` e íconos desde `infra/docker/caddy/pwa/`, e inyecta los tags PWA en el `<head>` de Streamlit.
+- El service worker (scope `/portal/`) solo atiende navegaciones fallidas; no toca websocket, sesión ni Metabase.
+- Regenerar íconos: `python scripts/generar_iconos_pwa.py` (requiere `pillow`).

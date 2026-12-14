@@ -7,6 +7,11 @@
 #   resto       -> Metabase (enlaces públicos embebidos y edición del equipo con su usuario)
 # Redirección limpia desde la IP elástica vieja (HTTP) al dominio HTTPS oficial,
 # evitando que el navegador muestre error de certificado al entrar por http://3.22.49.73/
+{
+	# replace-response (imagen propia, ver caddy/Dockerfile) corre sobre la respuesta ya sin comprimir
+	order replace after encode
+}
+
 http://3.22.49.73 {
 	redir {$PORTAL_PUBLIC_URL}{uri} 308
 }
@@ -16,8 +21,27 @@ http://3.22.49.73 {
 
 	redir / /portal/ 302
 
+	# PWA (issue #36): manifest, service worker (scope /portal/), pantalla offline e íconos
+	@pwa path /portal/manifest.webmanifest /portal/sw.js /portal/offline.html /portal/pwa-icons/*
+	handle @pwa {
+		uri strip_prefix /portal
+		root * /srv/pwa
+		header Service-Worker-Allowed /portal/
+		header Cache-Control "no-cache"
+		file_server
+	}
+
 	handle /portal* {
-		reverse_proxy asistente-ia:8501
+		# Streamlit sin comprimir para poder inyectar los tags PWA en el <head>
+		replace {
+			match {
+				header Content-Type text/html*
+			}
+			"</head>" `<link rel="manifest" href="/portal/manifest.webmanifest"><meta name="theme-color" content="#1F4E79"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Olist"><link rel="apple-touch-icon" href="/portal/pwa-icons/apple-touch-icon.png"><script>"serviceWorker"in navigator&&navigator.serviceWorker.register("/portal/sw.js",{scope:"/portal/"})</script></head>`
+		}
+		reverse_proxy asistente-ia:8501 {
+			header_up Accept-Encoding identity
+		}
 	}
 
 	handle {
