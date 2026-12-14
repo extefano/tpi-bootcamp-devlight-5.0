@@ -17,8 +17,6 @@ http://3.22.49.73 {
 
 	redir / /portal/ 302
 	redir /QA /QA/ 302
-	redir /qa /QA/ 302
-	redir /qa/ /QA/ 302
 
 	handle /QA* {
 		reverse_proxy asistente-ia-qa:8501
