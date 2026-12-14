@@ -130,3 +130,58 @@ def test_aplicar_tema_inyecta_css_con_unsafe_allow_html(monkeypatch):
     args, kwargs = mock_md.call_args
     assert args[0] == construir_css("login")
     assert kwargs == {"unsafe_allow_html": True}
+
+
+@pytest.mark.parametrize("modo", ["app", "login"])
+def test_construir_css_incluye_sistema_de_animaciones_y_reduced_motion(modo):
+    from urllib.parse import unquote
+
+    css = construir_css(modo)
+    for token_motion in ("--olist-ease-expo", "--olist-ease-spring", "--olist-dur-fast"):
+        assert token_motion in css
+
+    for kf in (
+        "@keyframes olistBlurFadeUp",
+        "@keyframes olistCardEnter",
+        "@keyframes olistDividerDraw",
+        "@keyframes olistSheenSweep",
+        "@keyframes olistShimmer",
+        "@keyframes olistTextShimmer",
+        "@keyframes olistBorderBeam",
+        "@keyframes olistOrbSpin",
+        "@keyframes olistOrbPulse",
+        "@keyframes olistStageSlot",
+        "@keyframes olistPillPop",
+        "@keyframes olistShake",
+    ):
+        assert kf in css, f"Falta keyframe {kf}"
+
+    assert "@media (prefers-reduced-motion: reduce)" in css
+    # Verifica que el SVG embebido también incluye animación orbital/respiración y reduced-motion
+    svg_decodificado = unquote(css)
+    assert "prefers-reduced-motion:reduce" in svg_decodificado
+
+
+def test_html_pensando_ia_etapas_por_defecto_y_estructura():
+    html_out = estilos.html_pensando_ia()
+    assert 'class="olist-ai-thinking"' in html_out
+    assert 'role="status"' in html_out
+    assert 'class="olist-ai-orb"' in html_out
+    assert 'class="olist-ai-skeleton"' in html_out
+    for idx, texto in enumerate(estilos.ETAPAS_PENSANDO_IA, start=1):
+        assert f"olist-ai-stage--{idx}" in html_out
+        assert texto in html_out
+
+
+def test_html_pensando_ia_etapa_unica_fallback_y_escape_xss():
+    html_unica = estilos.html_pensando_ia(("Recuperando <script>alert(1)</script> desde caché",))
+    assert "olist-ai-stage--single" in html_unica
+    assert "<script>" not in html_unica
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html_unica
+
+    html_vacia = estilos.html_pensando_ia(["", "   "])
+    assert estilos.ETAPAS_PENSANDO_IA[0] in html_vacia
+
+    html_muchas = estilos.html_pensando_ia(["P1", "P2", "P3", "P4", "P5"])
+    assert "P4" in html_muchas
+    assert "P5" not in html_muchas
