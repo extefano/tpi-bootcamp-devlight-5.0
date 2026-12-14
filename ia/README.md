@@ -55,3 +55,7 @@ Aparece solo en la pestaña Dashboards (se refresca cada minuto).
 
 Permisos AWS: el rol de la EC2 (`olist-ec2-dw-role`) necesita `bedrock:InvokeModel` sobre Nova 2 Lite
 (política `OlistBedrockNovaInvokePolicy`). La EC2 debe tener IMDSv2 con *hop limit* 2 para que el contenedor use el rol.
+
+## Identidad visual
+
+La paleta cálida del portal (fondo `#FBF6F1`, acento `#ED5700`, ciruela `#8E448F`, verde `#156441`, tipografía **Poppins** y arcos concéntricos) está centralizada en `.streamlit/config.toml` y `nucleo/estilos.py`. Para replicar los mismos colores en los tableros de Metabase, consultar [docs/paleta-estetica-olist.md](../docs/paleta-estetica-olist.md).

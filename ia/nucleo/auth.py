@@ -194,25 +194,15 @@ def exigir_login(cfg: AuthConfig | None = None) -> bool:
 
 
 def _render_pantalla_login(cfg: AuthConfig) -> None:
+    from nucleo.estilos import aplicar_tema, cargar_logo_data_uri
+
+    aplicar_tema("login")
+
     st.markdown(
         """
-        <style>
-        .portal-login-header {
-            text-align: center;
-            margin-top: 3rem;
-            margin-bottom: 1.5rem;
-        }
-        .portal-login-header h1 {
-            margin-bottom: 0.25rem;
-            font-size: 2rem;
-        }
-        .portal-login-header p {
-            color: #6b7280;
-            margin: 0;
-        }
-        </style>
         <div class="portal-login-header">
-            <h1>Olist Analytics</h1>
+            <div class="portal-login-badge">Bootcamp 5.0 · Grupo 10</div>
+            <h1>Olist <span>Analytics</span></h1>
             <p>Iniciá sesión para acceder a los dashboards y al Asistente IA</p>
         </div>
         """,
@@ -240,3 +230,18 @@ def _render_pantalla_login(cfg: AuthConfig) -> None:
                     st.rerun()
                 else:
                     st.error("Usuario o contraseña incorrectos.")
+
+        logo_devlights = cargar_logo_data_uri("devlights.png")
+        logo_aws = cargar_logo_data_uri("aws.png")
+        if logo_devlights or logo_aws:
+            partes: list[str] = []
+            if logo_devlights:
+                partes.append(f'<img src="{logo_devlights}" alt="Devlights" />')
+            if logo_devlights and logo_aws:
+                partes.append('<span class="portal-login-footer-sep"></span>')
+            if logo_aws:
+                partes.append(f'<img src="{logo_aws}" alt="AWS" />')
+            st.markdown(
+                f'<div class="portal-login-footer">{"".join(partes)}</div>',
+                unsafe_allow_html=True,
+            )
