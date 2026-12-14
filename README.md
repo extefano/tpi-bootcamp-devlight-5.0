@@ -79,6 +79,38 @@ Reúne los tableros embebidos de Metabase y un asistente conversacional que trad
 
 ---
 
+## Análisis, storytelling y exploraciones
+
+### Storytelling y análisis (Olist)
+- [olist/storytelling.md](olist/storytelling.md): guion de 5 a 7 minutos en tres actos (freno del crecimiento, recompra, operación y entregas), con las consultas de sus 9 gráficos sobre `gold` en [olist/storytelling_graficos.sql](olist/storytelling_graficos.sql).
+- [olist/historia_estrategica.md](olist/historia_estrategica.md): guion alternativo de 5 minutos.
+- [olist/analisis_exploratorio.md](olist/analisis_exploratorio.md): tablas, relaciones y cuidados de calidad del origen (fan-out entre ítems, pagos y reseñas; `customer_id` vs. `customer_unique_id`).
+
+### Capa OLAP en Supabase (`olist/olap/`)
+Modelo dimensional alternativo en el esquema `olap` de Supabase, construido directamente sobre `ecommerce` y `marketing`. Es independiente del `gold` del Data Warehouse, que es el que usan Metabase y el asistente. Ejecutar en orden:
+
+1. [01_schema.sql](olist/olap/01_schema.sql): dimensiones y hechos (ventas, pedidos, pagos y funnel de marketing).
+2. [02_carga.sql](olist/olap/02_carga.sql): carga completa en una transacción, con controles contra el origen.
+3. [03_vistas.sql](olist/olap/03_vistas.sql): vistas para Metabase (ventas mensuales, categorías, entregas por estado y funnel).
+
+### TERRA-REF (dataset evaluado)
+- [propuestas/comparativa_olist_vs_terraref.md](propuestas/comparativa_olist_vs_terraref.md): comparativa que recomienda Olist.
+- [terraref/olap/README.md](terraref/olap/README.md): capa OLAP sobre el OLTP `bety` (cultivares de sorgo).
+
+### Visualizaciones interactivas (`graficos/`)
+Páginas HTML para abrir en el navegador:
+
+| Página | Contenido |
+|---|---|
+| [ecommerce-ventas](graficos/ecommerce-ventas/index.html) | Ventas del e-commerce Olist |
+| [esquema-constelacion](graficos/esquema-constelacion/index.html) | Propuesta interactiva de modelo en constelación (incluye `hecho_pagos`) |
+| [modelo-olap](graficos/modelo-olap/index.html) | Modelo OLAP propuesto para TERRA-REF |
+| [ranking-cultivares](graficos/ranking-cultivares/index.html) | Ranking de cultivares de sorgo |
+| [historia-cultivares](graficos/historia-cultivares/index.html) | Por qué un año de datos no alcanza para elegir cultivar |
+| [estres-cultivares](graficos/estres-cultivares/index.html) | Cultivares de sorgo bajo estrés hídrico |
+
+---
+
 ## CI/CD con GitHub Actions
 
 El repositorio cuenta con dos pipelines automatizados en `.github/workflows/`:
@@ -152,7 +184,7 @@ El repositorio cuenta con dos pipelines automatizados en `.github/workflows/`:
 ```text
 .
 ├── .github/workflows/       # Pipelines CI (pytest + compose) y CD (AWS OIDC + SSM)
-├── olist/                   # DDL OLTP, carga a Supabase, EDA y documentación OLAP
+├── olist/                   # DDL OLTP, carga a Supabase, EDA, storytelling y capa OLAP
 ├── lambda/                  # Función AWS Lambda (extracción OLTP -> S3) y build de layer
 ├── scripts/                 # Orquestador y pipeline ETL Medallion (bronze/silver/gold)
 ├── sql/                     # Scripts SQL auxiliares (rol read-only en Supabase)
@@ -163,7 +195,9 @@ El repositorio cuenta con dos pipelines automatizados en `.github/workflows/`:
 │   └── ansible/             # Playbook de referencia para aprovisionamiento
 ├── docs/arquitectura/       # Diagrama de arquitectura editable (SVG), versión animada (HTML) y exportes
 ├── docs/tutoriales/         # Guías operativas (AWS ClickOps, GitHub CLI para agentes)
-├── propuestas/              # Evaluación inicial de datasets
+├── graficos/                # Visualizaciones HTML interactivas (Olist y TERRA-REF)
+├── terraref/                # Capa OLAP del dataset TERRA-REF (exploración)
+├── propuestas/              # Evaluación y comparativa de datasets
 ├── CONTEXTO_AGENTES.md      # Contexto técnico de Supabase y entorno para colaboradores
 ├── AGENTS.md                # Reglas del repositorio para agentes de IA (RTK + Kanban)
 └── .agents/                 # Skills del repo (github-issues-kanban) y plugin RTK
@@ -180,7 +214,15 @@ cp .env.example .env   # completar contraseñas y variables requeridas
 docker compose -f docker-compose.yml -f docker-compose.local.yml -f docker-compose.portal.yml up -d --build
 ```
 
-### 2. Ejecutar tests unitarios del asistente IA
+### 2. Ejecutar el ETL en contenedor (opcional)
+El servicio `etl` ([Dockerfile.etl](infra/docker/Dockerfile.etl)) queda fuera del arranque normal (perfil `etl`). Requiere un `.env` en la raíz y otro en `infra/docker/`. Desde `infra/docker`:
+```bash
+docker compose --profile etl run --rm etl                                          # muestra las opciones
+docker compose --profile etl run --rm etl python scripts/orchestrator.py <opciones>
+```
+La carpeta `data/bronze/` se comparte con el contenedor.
+
+### 3. Ejecutar tests unitarios del asistente IA
 ```bash
 cd ia
 pip install -r requirements.txt

@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Esquema Constelación - Modelado Dimensional Interactivo</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #060a14;
+      --bg-mid: #0c1428;
+      --fact-border: #a855f7;
+      --fact-glow: rgba(168, 85, 247, 0.35);
+      --shared-border: #f59e0b;
+      --shared-glow: rgba(245, 158, 11, 0.32);
+      --dim-border: #38bdf8;
+      --dim-glow: rgba(56, 189, 248, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 35%, #111c3a 0%, #070c1a 55%, #040710 100%);
+      color: #f8fafc;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Fondo de estrellas */
+    #starfield-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Contenedor del lienzo interactivo */
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      cursor: grab;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    #viewport.panning {
+      cursor: grabbing;
+    }
+
+    /* Mundo transformable (paneo y zoom) */
+    #world {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    /* Capa SVG de relaciones */
+    #relations-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      overflow: visible;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Capa de tablas HTML */
+    #nodes-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 2;
+    }
+
+    /* Tarjetas de tablas */
+    .table-card {
+      position: absolute;
+      width: 315px;
+      border-radius: 14px;
+      background: rgba(13, 20, 38, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: box-shadow 0.25s ease, opacity 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+      cursor: grab;
+    }
+
+    .table-card:active {
+      cursor: grabbing;
+    }
+
+    /* Variantes de color por tipo de tabla */
+    .card-fact {
+      border: 1.5px solid rgba(168, 85, 247, 0.75);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 18px rgba(168, 85, 247, 0.2);
+    }
+    .card-fact:hover, .card-fact.highlighted {
+      border-color: #c084fc;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7), 0 0 28px rgba(168, 85, 247, 0.55);
+      z-index: 20 !important;
+    }
+
+    .card-shared {
+      border: 1.5px solid rgba(245, 158, 11, 0.75);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 16px rgba(245, 158, 11, 0.18);
+    }
+    .card-shared:hover, .card-shared.highlighted {
+      border-color: #fbbf24;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7), 0 0 26px rgba(245, 158, 11, 0.52);
+      z-index: 20 !important;
+    }
+
+    .card-dim {
+      border: 1.5px solid rgba(56, 189, 248, 0.72);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 16px rgba(56, 189, 248, 0.18);
+    }
+    .card-dim:hover, .card-dim.highlighted {
+      border-color: #7dd3fc;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7), 0 0 26px rgba(56, 189, 248, 0.5);
+      z-index: 20 !important;
+    }
+
+    /* Estado atenuado */
+    .table-card.dimmed {
+      opacity: 0.22;
+      filter: grayscale(40%);
+    }
+
+    /* Líneas SVG */
+    .rel-path {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.45);
+      stroke-width: 2;
+      transition: stroke 0.25s ease, stroke-width 0.25s ease, opacity 0.25s ease;
+    }
+
+    .rel-path.highlighted {
+      stroke: #e2e8f0;
+      stroke-width: 2.8;
+      filter: drop-shadow(0 0 6px rgba(226, 232, 240, 0.7));
+    }
+
+    .rel-path.highlighted-fact {
+      stroke: #c084fc;
+      stroke-width: 2.8;
+      filter: drop-shadow(0 0 6px rgba(192, 132, 252, 0.8));
+    }
+
+    .rel-path.dimmed {
+      opacity: 0.1;
+    }
+
+    .rel-label-group {
+      transition: opacity 0.25s ease;
+    }
+
+    .rel-label-group.dimmed {
+      opacity: 0.1;
+    }
+
+    .rel-label-bg {
+      fill: rgba(10, 16, 32, 0.92);
+      stroke: rgba(148, 163, 184, 0.35);
+      stroke-width: 1;
+      rx: 6;
+      ry: 6;
+    }
+
+    .rel-label-group.highlighted .rel-label-bg {
+      fill: rgba(30, 20, 56, 0.96);
+      stroke: #c084fc;
+    }
+
+    .rel-label-text {
+      fill: #cbd5e1;
+      font-size: 10.5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 500;
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+
+    .rel-label-group.highlighted .rel-label-text {
+      fill: #f8fafc;
+      font-weight: 600;
+    }
+
+    /* Botones de filtro activos */
+    .filter-btn.active {
+      background: rgba(168, 85, 247, 0.28);
+      border-color: #c084fc;
+      color: #f3e8ff;
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);
+    }
+
+    /* Paneles flotantes UI */
+    .glass-panel {
+      background: rgba(9, 14, 28, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+  </style>
+</head>
+<body>
+  <!-- Fondo espacial animado -->
+  <canvas id="starfield-canvas"></canvas>
+
+  <!-- Cabecera y Barra de Herramientas -->
+  <header class="fixed top-0 left-0 right-0 z-30 pointer-events-none px-3 pt-3 sm:px-5 sm:pt-4">
+    <div class="max-w-[1800px] mx-auto flex flex-col gap-2.5">
+      <!-- Título y subtítulo -->
+      <div class="glass-panel pointer-events-auto rounded-2xl px-4 py-2.5 sm:px-6 sm:py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 shadow-2xl">
+        <div class="flex flex-col">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-purple-500/20 border border-purple-400/40 text-purple-300 text-sm">✦</span>
+            <h1 class="text-sm sm:text-base md:text-lg font-extrabold tracking-wide text-white leading-tight">
+              ESQUEMA CONSTELACIÓN <span class="text-purple-300 font-semibold">(FACT CONSTELLATION SCHEMA)</span>
+            </h1>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 pl-9">
+            Modelado Dimensional - Almacén de Datos (Galaxy Schema / Constelación de Hechos)
+          </p>
+        </div>
+
+        <!-- Barra de herramientas -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Filtros por Tabla de Hechos -->
+          <div class="flex flex-wrap items-center gap-1.5 bg-slate-900/70 p-1 rounded-xl border border-slate-700/60" role="group" aria-label="Filtrar por tabla de hechos">
+            <button data-filter="all" class="filter-btn active px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 border border-transparent hover:text-white transition">
+              Todos
+            </button>
+            <button data-filter="hecho_items_pedido" class="filter-btn px-2.5 py-1.5 rounded-lg text-xs font-mono-code text-slate-300 border border-transparent hover:text-white transition">
+              hecho_items_pedido
+            </button>
+            <button data-filter="hecho_pagos" class="filter-btn px-2.5 py-1.5 rounded-lg text-xs font-mono-code text-slate-300 border border-transparent hover:text-white transition">
+              hecho_pagos
+            </button>
+            <button data-filter="hecho_pedidos" class="filter-btn px-2.5 py-1.5 rounded-lg text-xs font-mono-code text-slate-300 border border-transparent hover:text-white transition">
+              hecho_pedidos
+            </button>
+          </div>
+
+          <!-- Separador -->
+          <div class="hidden sm:block w-px h-6 bg-slate-700/70 mx-0.5"></div>
+
+          <!-- Controles de etiquetas y zoom -->
+          <div class="flex items-center gap-1.5">
+            <button id="btn-toggle-labels" title="Mostrar u ocultar etiquetas de relaciones" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700/80 text-amber-300 border border-amber-400/30 transition flex items-center gap-1.5">
+              <span>🏷️</span>
+              <span class="hidden sm:inline">Etiquetas</span>
+            </button>
+
+            <div class="flex items-center bg-slate-900/70 rounded-xl border border-slate-700/60 overflow-hidden">
+              <button id="btn-zoom-out" title="Alejar (-)" class="px-2.5 py-1.5 text-sm font-bold text-slate-300 hover:text-white hover:bg-slate-800 transition">−</button>
+              <span id="zoom-indicator" class="px-2 text-[11px] font-mono-code text-slate-400 min-w-[46px] text-center">100%</span>
+              <button id="btn-zoom-in" title="Acercar (+)" class="px-2.5 py-1.5 text-sm font-bold text-slate-300 hover:text-white hover:bg-slate-800 transition">+</button>
+            </div>
+
+            <button id="btn-fit" title="Ajustar diagrama a la pantalla" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-600/60 transition">
+              Ajustar
+            </button>
+
+            <button id="btn-reset" title="Restablecer posiciones y vista" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-purple-600/25 hover:bg-purple-600/40 text-purple-200 border border-purple-400/40 transition">
+              Restablecer
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Lienzo Interactivo -->
+  <main id="viewport" aria-label="Diagrama interactivo de Esquema Constelación">
+    <div id="world">
+      <!-- Capa SVG para líneas de relación y cardinalidad 1:N -->
+      <svg id="relations-svg" width="2400" height="1600">
+        <defs>
+          <!-- Marcador lado 1 (PK - Dimensión) -->
+          <marker id="marker-one" viewBox="0 0 12 12" refX="6" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+            <line x1="6" y1="1.5" x2="6" y2="10.5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+          </marker>
+          <marker id="marker-one-hi" viewBox="0 0 12 12" refX="6" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+            <line x1="6" y1="1.5" x2="6" y2="10.5" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round" />
+          </marker>
+
+          <!-- Marcador lado N (FK - Hecho / Pata de gallo) -->
+          <marker id="marker-many" viewBox="0 0 16 14" refX="14" refY="7" markerWidth="13" markerHeight="12" orient="auto">
+            <path d="M 14 2 L 2 7 L 14 12 M 2 7 L 14 7" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </marker>
+          <marker id="marker-many-hi" viewBox="0 0 16 14" refX="14" refY="7" markerWidth="13" markerHeight="12" orient="auto">
+            <path d="M 14 2 L 2 7 L 14 12 M 2 7 L 14 7" fill="none" stroke="#c084fc" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+          </marker>
+        </defs>
+        <g id="svg-paths-layer"></g>
+        <g id="svg-labels-layer"></g>
+      </svg>
+
+      <!-- Capa HTML de Tablas -->
+      <div id="nodes-layer"></div>
+    </div>
+  </main>
+
+  <!-- Leyenda fija inferior izquierda -->
+  <aside class="fixed bottom-3 left-3 sm:bottom-5 sm:left-5 z-30 glass-panel rounded-2xl p-3.5 sm:p-4 shadow-2xl max-w-[275px]">
+    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center justify-between">
+      <span>Leyenda del Esquema</span>
+      <span class="text-[10px] font-normal text-slate-500">9 Tablas · 13 Rel.</span>
+    </div>
+    <div class="space-y-2 text-xs">
+      <div class="flex items-center gap-2.5">
+        <span class="w-4 h-4 rounded-md bg-purple-500/20 border-2 border-purple-500 flex items-center justify-center text-[9px] text-purple-300 shrink-0">★</span>
+        <div>
+          <div class="font-semibold text-slate-100 leading-tight">Tablas de Hechos</div>
+          <div class="text-[10px] text-slate-400">Fact Tables (Métricas y FKs)</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <span class="w-4 h-4 rounded-md bg-amber-500/20 border-2 border-amber-500 flex items-center justify-center text-[9px] text-amber-300 shrink-0">✦</span>
+        <div>
+          <div class="font-semibold text-slate-100 leading-tight">Dimensiones Compartidas</div>
+          <div class="text-[10px] text-slate-400">Conformed Dimensions</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <span class="w-4 h-4 rounded-md bg-sky-500/20 border-2 border-sky-400 flex items-center justify-center text-[9px] text-sky-300 shrink-0">◆</span>
+        <div>
+          <div class="font-semibold text-slate-100 leading-tight">Dimensiones Específicas</div>
+          <div class="text-[10px] text-slate-400">Dimensión de un solo hecho</div>
+        </div>
+      </div>
+
+      <div class="pt-1.5 mt-1.5 border-t border-slate-700/60 flex items-center gap-2.5">
+        <svg width="28" height="14" viewBox="0 0 28 14" class="shrink-0">
+          <line x1="3" y1="2" x2="3" y2="12" stroke="#cbd5e1" stroke-width="1.8" stroke-linecap="round" />
+          <line x1="3" y1="7" x2="22" y2="7" stroke="#cbd5e1" stroke-width="1.6" />
+          <path d="M 26 2 L 18 7 L 26 12" fill="none" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div>
+          <div class="font-semibold text-slate-200 leading-tight">Relación PK → FK (1:N)</div>
+          <div class="text-[10px] text-slate-400">Arrastra tablas o haz clic para resaltar</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Indicador de ayuda discreto abajo a la derecha -->
+  <div class="hidden md:flex fixed bottom-5 right-5 z-30 glass-panel rounded-xl px-3.5 py-2 text-[11px] text-slate-400 items-center gap-2 pointer-events-none">
+    <span>🖱️ Arrastrar fondo: Panear</span>
+    <span class="text-slate-600">•</span>
+    <span>⚙️ Rueda: Zoom</span>
+    <span class="text-slate-600">•</span>
+    <span>📦 Arrastrar tabla: Mover</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. DEFINICIÓN EXACTA DE TABLAS, COLUMNAS Y POSICIONES INICIALES
+      // =========================================================================
+      const INITIAL_TABLES = [
+        // --- IZQUIERDA: Dimensiones Específicas ---
+        {
+          id: 'dim_vendedor',
+          name: 'dim_vendedor',
+          type: 'dim', // Dimensión específica
+          badge: '◆ DIMENSIÓN',
+          x: 40,
+          y: 60,
+          columns: [
+            { key: 'PK', type: 'int', name: 'vendedor_key' },
+            { key: '', type: 'text', name: 'id_vendedor' },
+            { key: '', type: 'varchar', name: 'prefijo_codigo_postal' },
+            { key: '', type: 'text', name: 'ciudad' },
+            { key: '', type: 'varchar', name: 'estado' },
+            { key: '', type: 'float', name: 'latitud' },
+            { key: '', type: 'float', name: 'longitud' },
+            { key: '', type: 'boolean', name: 'tiene_coords_validas' }
+          ]
+        },
+        {
+          id: 'dim_producto',
+          name: 'dim_producto',
+          type: 'dim',
+          badge: '◆ DIMENSIÓN',
+          x: 40,
+          y: 420,
+          columns: [
+            { key: 'PK', type: 'int', name: 'producto_key' },
+            { key: '', type: 'text', name: 'id_producto' },
+            { key: '', type: 'text', name: 'categoria_es' },
+            { key: '', type: 'text', name: 'categoria_pt' },
+            { key: '', type: 'text', name: 'categoria_en' },
+            { key: '', type: 'int', name: 'longitud_nombre' },
+            { key: '', type: 'int', name: 'longitud_descripcion' },
+            { key: '', type: 'int', name: 'cantidad_fotos' },
+            { key: '', type: 'int', name: 'peso_g' },
+            { key: '', type: 'int', name: 'largo_cm' },
+            { key: '', type: 'int', name: 'alto_cm' },
+            { key: '', type: 'int', name: 'ancho_cm' },
+            { key: '', type: 'bigint', name: 'volumen_cm3' }
+          ]
+        },
+
+        // --- CENTRO-IZQUIERDA: Tabla de Hechos 1 ---
+        {
+          id: 'hecho_items_pedido',
+          name: 'hecho_items_pedido',
+          type: 'fact',
+          badge: '★ TABLA DE HECHOS',
+          x: 450,
+          y: 200,
+          columns: [
+            { key: 'PK', type: 'text', name: 'id_pedido' },
+            { key: 'PK', type: 'int', name: 'id_item_pedido' },
+            { key: 'FK', type: 'int', name: 'fecha_compra_key' },
+            { key: 'FK', type: 'int', name: 'fecha_limite_envio_key' },
+            { key: 'FK', type: 'int', name: 'cliente_key' },
+            { key: 'FK', type: 'int', name: 'producto_key' },
+            { key: 'FK', type: 'int', name: 'vendedor_key' },
+            { key: 'FK', type: 'int', name: 'estado_pedido_key' },
+            { key: '', type: 'boolean', name: 'es_mismo_estado' },
+            { key: '', type: 'numeric', name: 'precio' },
+            { key: '', type: 'numeric', name: 'valor_flete' },
+            { key: '', type: 'numeric', name: 'valor_total_item' },
+            { key: '', type: 'numeric', name: 'ratio_flete' }
+          ]
+        },
+
+        // --- CENTRO: Dimensiones Compartidas ---
+        {
+          id: 'dim_estado_pedido',
+          name: 'dim_estado_pedido',
+          type: 'shared',
+          badge: '✦ DIMENSIÓN COMPARTIDA',
+          x: 890,
+          y: 40,
+          columns: [
+            { key: 'PK', type: 'int', name: 'estado_pedido_key' },
+            { key: '', type: 'text', name: 'estado_pedido' },
+            { key: '', type: 'boolean', name: 'es_entregado' },
+            { key: '', type: 'boolean', name: 'es_cancelado' }
+          ]
+        },
+        {
+          id: 'dim_fecha',
+          name: 'dim_fecha',
+          type: 'shared',
+          badge: '✦ DIMENSIÓN COMPARTIDA',
+          x: 890,
+          y: 280,
+          columns: [
+            { key: 'PK', type: 'int', name: 'fecha_key' },
+            { key: '', type: 'date', name: 'fecha' },
+            { key: '', type: 'smallint', name: 'anio' },
+            { key: '', type: 'smallint', name: 'trimestre' },
+            { key: '', type: 'smallint', name: 'mes' },
+            { key: '', type: 'text', name: 'nombre_mes' },
+            { key: '', type: 'char', name: 'anio_mes' },
+            { key: '', type: 'smallint', name: 'dia' },
+            { key: '', type: 'smallint', name: 'dia_semana' },
+            { key: '', type: 'text', name: 'nombre_dia' },
+            { key: '', type: 'boolean', name: 'es_fin_de_semana' },
+            { key: '', type: 'boolean', name: 'es_ventana_operativa_completa' }
+          ]
+        },
+        {
+          id: 'dim_cliente',
+          name: 'dim_cliente',
+          type: 'shared',
+          badge: '✦ DIMENSIÓN COMPARTIDA',
+          x: 890,
+          y: 740,
+          columns: [
+            { key: 'PK', type: 'int', name: 'cliente_key' },
+            { key: '', type: 'text', name: 'id_cliente_unico' },
+            { key: '', type: 'varchar', name: 'prefijo_codigo_postal' },
+            { key: '', type: 'text', name: 'ciudad' },
+            { key: '', type: 'varchar', name: 'estado' },
+            { key: '', type: 'float', name: 'latitud' },
+            { key: '', type: 'float', name: 'longitud' },
+            { key: '', type: 'boolean', name: 'tiene_coords_validas' },
+            { key: '', type: 'date', name: 'primera_compra_fecha' },
+            { key: '', type: 'date', name: 'ultima_compra_fecha' },
+            { key: '', type: 'int', name: 'total_pedidos_historico' },
+            { key: '', type: 'boolean', name: 'es_cliente_recurrente' }
+          ]
+        },
+
+        // --- DERECHA: Tablas de Hechos 2 y 3 ---
+        {
+          id: 'hecho_pagos',
+          name: 'hecho_pagos',
+          type: 'fact',
+          badge: '★ TABLA DE HECHOS',
+          x: 1330,
+          y: 40,
+          columns: [
+            { key: 'PK', type: 'text', name: 'id_pedido' },
+            { key: 'PK', type: 'int', name: 'secuencia_pago' },
+            { key: 'FK', type: 'int', name: 'fecha_compra_key' },
+            { key: 'FK', type: 'int', name: 'cliente_key' },
+            { key: 'FK', type: 'int', name: 'estado_pedido_key' },
+            { key: 'FK', type: 'int', name: 'tipo_pago_key' },
+            { key: '', type: 'boolean', name: 'es_pedido_multipago' },
+            { key: '', type: 'int', name: 'cuotas_pago' },
+            { key: '', type: 'numeric', name: 'valor_pago' }
+          ]
+        },
+        {
+          id: 'hecho_pedidos',
+          name: 'hecho_pedidos',
+          type: 'fact',
+          badge: '★ TABLA DE HECHOS',
+          x: 1330,
+          y: 400,
+          columns: [
+            { key: 'PK', type: 'text', name: 'id_pedido' },
+            { key: 'FK', type: 'int', name: 'cliente_key' },
+            { key: 'FK', type: 'int', name: 'estado_pedido_key' },
+            { key: 'FK', type: 'int', name: 'tipo_pago_principal_key' },
+            { key: 'FK', type: 'int', name: 'fecha_compra_key' },
+            { key: 'FK', type: 'int', name: 'fecha_aprobacion_key' },
+            { key: 'FK', type: 'int', name: 'fecha_entrega_key' },
+            { key: 'FK', type: 'int', name: 'fecha_entrega_estimada_key' },
+            { key: '', type: 'boolean', name: 'es_entrega_tardia' },
+            { key: '', type: 'boolean', name: 'tiene_anomalia_temporal' },
+            { key: '', type: 'boolean', name: 'tiene_comentario_resena' },
+            { key: '', type: 'numeric', name: 'horas_aprobacion' },
+            { key: '', type: 'numeric', name: 'dias_entrega' },
+            { key: '', type: 'numeric', name: 'dias_entrega_estimado' },
+            { key: '', type: 'numeric', name: 'dias_demora_entrega' },
+            { key: '', type: 'int', name: 'cantidad_items' },
+            { key: '', type: 'int', name: 'cantidad_vendedores_distintos' },
+            { key: '', type: 'numeric', name: 'total_precio_items' },
+            { key: '', type: 'numeric', name: 'total_flete_items' },
+            { key: '', type: 'numeric', name: 'gmv_total_pedido' },
+            { key: '', type: 'int', name: 'cantidad_pagos' },
+            { key: '', type: 'numeric', name: 'total_pagado' },
+            { key: '', type: 'int', name: 'cantidad_resenas' },
+            { key: '', type: 'numeric', name: 'puntaje_resena_promedio' },
+            { key: '', type: 'smallint', name: 'puntaje_resena_minimo' }
+          ]
+        },
+
+        // --- EXTREMO DERECHO: Dimensión Compartida Tipo de Pago ---
+        {
+          id: 'dim_tipo_pago',
+          name: 'dim_tipo_pago',
+          type: 'shared',
+          badge: '✦ DIMENSIÓN COMPARTIDA',
+          x: 1740,
+          y: 310,
+          columns: [
+            { key: 'PK', type: 'int', name: 'tipo_pago_key' },
+            { key: '', type: 'text', name: 'tipo_pago' },
+            { key: '', type: 'boolean', name: 'es_tarjeta' },
+            { key: '', type: 'boolean', name: 'es_tarjeta_credito' },
+            { key: '', type: 'boolean', name: 'es_tarjeta_debito' },
+            { key: '', type: 'boolean', name: 'es_boleto_bancario' },
+            { key: '', type: 'boolean', name: 'es_cupon' }
+          ]
+        }
+      ];
+
+      // =========================================================================
+      // 2. RELACIONES EXACTAS (PK -> FK, 1:N)
+      // =========================================================================
+      const RELATIONS = [
+        { id: 'r1', from: 'dim_vendedor', to: 'hecho_items_pedido', label: 'vendedor_key' },
+        { id: 'r2', from: 'dim_producto', to: 'hecho_items_pedido', label: 'producto_key' },
+        { id: 'r3', from: 'dim_estado_pedido', to: 'hecho_items_pedido', label: 'estado_pedido_key' },
+        { id: 'r4', from: 'dim_estado_pedido', to: 'hecho_pagos', label: 'estado_pedido_key' },
+        { id: 'r5', from: 'dim_estado_pedido', to: 'hecho_pedidos', label: 'estado_pedido_key' },
+        { id: 'r6', from: 'dim_fecha', to: 'hecho_items_pedido', label: 'fecha_compra_key, fecha_limite_envio_key' },
+        { id: 'r7', from: 'dim_fecha', to: 'hecho_pagos', label: 'fecha_compra_key' },
+        { id: 'r8', from: 'dim_fecha', to: 'hecho_pedidos', label: 'fecha_compra/aprob/entrega/est (4 FKs)' },
+        { id: 'r9', from: 'dim_cliente', to: 'hecho_items_pedido', label: 'cliente_key' },
+        { id: 'r10', from: 'dim_cliente', to: 'hecho_pagos', label: 'cliente_key' },
+        { id: 'r11', from: 'dim_cliente', to: 'hecho_pedidos', label: 'cliente_key' },
+        { id: 'r12', from: 'dim_tipo_pago', to: 'hecho_pagos', label: 'tipo_pago_key' },
+        { id: 'r13', from: 'dim_tipo_pago', to: 'hecho_pedidos', label: 'tipo_pago_principal_key' }
+      ];
+
+      // =========================================================================
+      // 3. ESTADO DE LA APLICACIÓN
+      // =========================================================================
+      const state = {
+        tables: INITIAL_TABLES.map(t => ({ ...t })),
+        scale: 1,
+        tx: 0,
+        ty: 0,
+        showLabels: true,
+        activeFilter: 'all',     // 'all' | 'hecho_items_pedido' | 'hecho_pagos' | 'hecho_pedidos'
+        selectedNodeId: null,    // Nodo seleccionado por clic
+        hoveredNodeId: null,     // Nodo bajo el cursor
+        isPanning: false,
+        panStartX: 0,
+        panStartY: 0,
+        draggingNodeId: null,
+        dragOffsetX: 0,
+        dragOffsetY: 0
+      };
+
+      const nodeElements = new Map();
+      const viewport = document.getElementById('viewport');
+      const world = document.getElementById('world');
+      const nodesLayer = document.getElementById('nodes-layer');
+      const svgPathsLayer = document.getElementById('svg-paths-layer');
+      const svgLabelsLayer = document.getElementById('svg-labels-layer');
+      const zoomIndicator = document.getElementById('zoom-indicator');
+
+      // =========================================================================
+      // 4. FONDO ESPACIAL (ESTRELLAS Y LÍNEAS DE CONSTELACIÓN SUTILES)
+      // =========================================================================
+      function initStarfield() {
+        const canvas = document.getElementById('starfield-canvas');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+        let w = 0, h = 0;
+
+        function resize() {
+          w = canvas.width = window.innerWidth;
+          h = canvas.height = window.innerHeight;
+          const count = Math.min(140, Math.floor((w * h) / 12000));
+          stars = Array.from({ length: count }, () => ({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 1.4 + 0.3,
+            alpha: Math.random() * 0.65 + 0.2,
+            speed: Math.random() * 0.008 + 0.003,
+            phase: Math.random() * Math.PI * 2
+          }));
+        }
+
+        function draw(time) {
+          ctx.clearRect(0, 0, w, h);
+
+          // Líneas sutiles de constelación entre estrellas cercanas
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.055)';
+          ctx.lineWidth = 0.8;
+          for (let i = 0; i < stars.length; i++) {
+            for (let j = i + 1; j < stars.length; j++) {
+              const dx = stars[i].x - stars[j].x;
+              const dy = stars[i].y - stars[j].y;
+              const dist = dx * dx + dy * dy;
+              if (dist < 14000) {
+                ctx.beginPath();
+                ctx.moveTo(stars[i].x, stars[i].y);
+                ctx.lineTo(stars[j].x, stars[j].y);
+                ctx.stroke();
+              }
+            }
+          }
+
+          // Estrellas con parpadeo sutil
+          for (const s of stars) {
+            const twinkle = 0.55 + 0.45 * Math.sin(time * s.speed + s.phase);
+            ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha * twinkle})`;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          requestAnimationFrame(draw);
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+        requestAnimationFrame(draw);
+      }
+
+      // =========================================================================
+      // 5. RENDERIZADO DE TABLAS (NODOS HTML)
+      // =========================================================================
+      function renderNodes() {
+        nodesLayer.innerHTML = '';
+        nodeElements.clear();
+
+        state.tables.forEach((table) => {
+          const card = document.createElement('div');
+          const typeClass =
+            table.type === 'fact'
+              ? 'card-fact'
+              : table.type === 'shared'
+              ? 'card-shared'
+              : 'card-dim';
+
+          const headerBg =
+            table.type === 'fact'
+              ? 'bg-gradient-to-r from-purple-900/70 to-indigo-950/60 border-b border-purple-500/35'
+              : table.type === 'shared'
+              ? 'bg-gradient-to-r from-amber-900/55 to-yellow-950/40 border-b border-amber-500/35'
+              : 'bg-gradient-to-r from-sky-900/55 to-cyan-950/40 border-b border-sky-400/35';
+
+          const badgeColor =
+            table.type === 'fact'
+              ? 'text-purple-300 bg-purple-500/20 border-purple-400/40'
+              : table.type === 'shared'
+              ? 'text-amber-300 bg-amber-500/20 border-amber-400/40'
+              : 'text-sky-300 bg-sky-500/20 border-sky-400/40';
+
+          card.className = `table-card ${typeClass}`;
+          card.dataset.id = table.id;
+          card.style.left = `${table.x}px`;
+          card.style.top = `${table.y}px`;
+
+          // Construir filas de columnas
+          const colsHtml = table.columns
+            .map((col) => {
+              let keyBadge = '<span class="w-7 inline-block"></span>';
+              if (col.key === 'PK') {
+                keyBadge =
+                  '<span class="w-7 inline-flex items-center justify-center px-1 py-0.5 rounded text-[9px] font-bold bg-amber-500/25 text-amber-300 border border-amber-400/40">PK</span>';
+              } else if (col.key === 'FK') {
+                keyBadge =
+                  '<span class="w-7 inline-flex items-center justify-center px-1 py-0.5 rounded text-[9px] font-bold bg-purple-500/25 text-purple-300 border border-purple-400/40">FK</span>';
+              }
+
+              const nameClass =
+                col.key === 'PK'
+                  ? 'text-amber-100 font-semibold'
+                  : col.key === 'FK'
+                  ? 'text-purple-200 font-medium'
+                  : 'text-slate-200';
+
+              return `
+                <div class="flex items-center justify-between gap-2 px-3 py-1 text-[11.5px] border-b border-slate-800/60 last:border-b-0 hover:bg-white/[0.03] transition-colors">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    ${keyBadge}
+                    <span class="font-mono-code text-[10px] text-slate-400 w-14 shrink-0 truncate">${col.type}</span>
+                  </div>
+                  <span class="font-mono-code ${nameClass} truncate text-right" title="${col.name}">${col.name}</span>
+                </div>
+              `;
+            })
+            .join('');
+
+          card.innerHTML = `
+            <div class="px-3.5 py-2.5 rounded-t-[13px] ${headerBg}">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[9.5px] font-bold tracking-wider px-2 py-0.5 rounded-full border ${badgeColor}">
+                  ${table.badge}
+                </span>
+                <span class="text-[10px] text-slate-400 font-mono-code">${table.columns.length} cols</span>
+              </div>
+              <div class="font-mono-code text-sm font-bold text-white tracking-tight truncate">${table.name}</div>
+            </div>
+            <div class="py-1">
+              ${colsHtml}
+            </div>
+          `;
+
+          // Eventos de interacción en la tarjeta
+          card.addEventListener('pointerdown', (e) => onNodePointerDown(e, table.id));
+          card.addEventListener('mouseenter', () => {
+            if (!state.draggingNodeId) {
+              state.hoveredNodeId = table.id;
+              updateHighlights();
+            }
+          });
+          card.addEventListener('mouseleave', () => {
+            if (state.hoveredNodeId === table.id) {
+              state.hoveredNodeId = null;
+              updateHighlights();
+            }
+          });
+
+          nodesLayer.appendChild(card);
+          nodeElements.set(table.id, card);
+        });
+      }
+
+      // =========================================================================
+      // 6. CÁLCULO Y RENDERIZADO DINÁMICO DE RELACIONES SVG (1:N PATA DE GALLO)
+      // =========================================================================
+      function getNodeRect(id) {
+        const table = state.tables.find((t) => t.id === id);
+        const el = nodeElements.get(id);
+        if (!table || !el) return null;
+        return {
+          x: table.x,
+          y: table.y,
+          w: el.offsetWidth,
+          h: el.offsetHeight,
+          cx: table.x + el.offsetWidth / 2,
+          cy: table.y + el.offsetHeight / 2
+        };
+      }
+
+      function getBestAnchors(fromRect, toRect) {
+        const dx = toRect.cx - fromRect.cx;
+        const dy = toRect.cy - fromRect.cy;
+        const pad = 4;
+
+        // Elegir lado horizontal o vertical según la posición relativa
+        if (Math.abs(dx) >= Math.abs(dy) * 0.65) {
+          if (dx >= 0) {
+            return {
+              x1: fromRect.x + fromRect.w + pad,
+              y1: fromRect.cy,
+              x2: toRect.x - pad,
+              y2: toRect.cy,
+              dir: 'horizontal'
+            };
+          } else {
+            return {
+              x1: fromRect.x - pad,
+              y1: fromRect.cy,
+              x2: toRect.x + toRect.w + pad,
+              y2: toRect.cy,
+              dir: 'horizontal'
+            };
+          }
+        } else {
+          if (dy >= 0) {
+            return {
+              x1: fromRect.cx,
+              y1: fromRect.y + fromRect.h + pad,
+              x2: toRect.cx,
+              y2: toRect.y - pad,
+              dir: 'vertical'
+            };
+          } else {
+            return {
+              x1: fromRect.cx,
+              y1: fromRect.y - pad,
+              x2: toRect.cx,
+              y2: toRect.y + toRect.h + pad,
+              dir: 'vertical'
+            };
+          }
+        }
+      }
+
+      function renderRelations() {
+        svgPathsLayer.innerHTML = '';
+        svgLabelsLayer.innerHTML = '';
+
+        const svgNS = 'http://www.w3.org/2000/svg';
+
+        RELATIONS.forEach((rel) => {
+          const fromRect = getNodeRect(rel.from);
+          const toRect = getNodeRect(rel.to);
+          if (!fromRect || !toRect) return;
+
+          const { x1, y1, x2, y2, dir } = getBestAnchors(fromRect, toRect);
+
+          // Curva Bezier cúbica suave
+          let c1x, c1y, c2x, c2y;
+          if (dir === 'horizontal') {
+            const offset = Math.max(60, Math.abs(x2 - x1) * 0.45);
+            c1x = x1 + (x2 >= x1 ? offset : -offset);
+            c1y = y1;
+            c2x = x2 + (x2 >= x1 ? -offset : offset);
+            c2y = y2;
+          } else {
+            const offset = Math.max(60, Math.abs(y2 - y1) * 0.45);
+            c1x = x1;
+            c1y = y1 + (y2 >= y1 ? offset : -offset);
+            c2x = x2;
+            c2y = y2 + (y2 >= y1 ? -offset : offset);
+          }
+
+          const path = document.createElementNS(svgNS, 'path');
+          path.setAttribute('d', `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`);
+          path.setAttribute('class', 'rel-path');
+          path.setAttribute('marker-start', 'url(#marker-one)');
+          path.setAttribute('marker-end', 'url(#marker-many)');
+          path.dataset.id = rel.id;
+          path.dataset.from = rel.from;
+          path.dataset.to = rel.to;
+          svgPathsLayer.appendChild(path);
+
+          // Punto medio de la curva Bezier (t = 0.5) para la etiqueta
+          const mx = 0.125 * x1 + 0.375 * c1x + 0.375 * c2x + 0.125 * x2;
+          const my = 0.125 * y1 + 0.375 * c1y + 0.375 * c2y + 0.125 * y2;
+
+          const labelGroup = document.createElementNS(svgNS, 'g');
+          labelGroup.setAttribute('class', 'rel-label-group');
+          labelGroup.dataset.id = rel.id;
+          labelGroup.dataset.from = rel.from;
+          labelGroup.dataset.to = rel.to;
+          labelGroup.style.display = state.showLabels ? 'block' : 'none';
+
+          const textWidth = Math.max(70, rel.label.length * 6.5 + 16);
+          const rect = document.createElementNS(svgNS, 'rect');
+          rect.setAttribute('class', 'rel-label-bg');
+          rect.setAttribute('x', mx - textWidth / 2);
+          rect.setAttribute('y', my - 11);
+          rect.setAttribute('width', textWidth);
+          rect.setAttribute('height', 22);
+
+          const text = document.createElementNS(svgNS, 'text');
+          text.setAttribute('class', 'rel-label-text');
+          text.setAttribute('x', mx);
+          text.setAttribute('y', my + 0.5);
+          text.textContent = rel.label;
+
+          labelGroup.appendChild(rect);
+          labelGroup.appendChild(text);
+          svgLabelsLayer.appendChild(labelGroup);
+        });
+
+        updateHighlights();
+      }
+
+      // =========================================================================
+      // 7. RESALTADO INTERACTIVO (HOVER, CLIC Y FILTROS)
+      // =========================================================================
+      function updateHighlights() {
+        // Prioridad: hover -> clic -> filtro de barra superior
+        const focusId =
+          state.hoveredNodeId ||
+          state.selectedNodeId ||
+          (state.activeFilter !== 'all' ? state.activeFilter : null);
+
+        if (!focusId) {
+          // Restablecer todos los estados
+          nodeElements.forEach((el) => {
+            el.classList.remove('highlighted', 'dimmed');
+          });
+          svgPathsLayer.querySelectorAll('.rel-path').forEach((p) => {
+            p.classList.remove('highlighted', 'highlighted-fact', 'dimmed');
+            p.setAttribute('marker-start', 'url(#marker-one)');
+            p.setAttribute('marker-end', 'url(#marker-many)');
+          });
+          svgLabelsLayer.querySelectorAll('.rel-label-group').forEach((g) => {
+            g.classList.remove('highlighted', 'dimmed');
+          });
+          return;
+        }
+
+        // Determinar nodos y relaciones conectadas al focusId
+        const connectedNodes = new Set([focusId]);
+        const connectedRelIds = new Set();
+
+        RELATIONS.forEach((rel) => {
+          if (rel.from === focusId || rel.to === focusId) {
+            connectedNodes.add(rel.from);
+            connectedNodes.add(rel.to);
+            connectedRelIds.add(rel.id);
+          }
+        });
+
+        nodeElements.forEach((el, id) => {
+          if (connectedNodes.has(id)) {
+            el.classList.add('highlighted');
+            el.classList.remove('dimmed');
+          } else {
+            el.classList.remove('highlighted');
+            el.classList.add('dimmed');
+          }
+        });
+
+        svgPathsLayer.querySelectorAll('.rel-path').forEach((p) => {
+          if (connectedRelIds.has(p.dataset.id)) {
+            p.classList.add('highlighted-fact');
+            p.classList.remove('dimmed');
+            p.setAttribute('marker-start', 'url(#marker-one-hi)');
+            p.setAttribute('marker-end', 'url(#marker-many-hi)');
+          } else {
+            p.classList.remove('highlighted-fact', 'highlighted');
+            p.classList.add('dimmed');
+            p.setAttribute('marker-start', 'url(#marker-one)');
+            p.setAttribute('marker-end', 'url(#marker-many)');
+          }
+        });
+
+        svgLabelsLayer.querySelectorAll('.rel-label-group').forEach((g) => {
+          if (connectedRelIds.has(g.dataset.id)) {
+            g.classList.add('highlighted');
+            g.classList.remove('dimmed');
+          } else {
+            g.classList.remove('highlighted');
+            g.classList.add('dimmed');
+          }
+        });
+      }
+
+      // =========================================================================
+      // 8. TRANSFORMACIÓN DEL MUNDO (PANEO, ZOOM Y AUTO-FIT)
+      // =========================================================================
+      function applyTransform() {
+        world.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.scale})`;
+        zoomIndicator.textContent = `${Math.round(state.scale * 100)}%`;
+      }
+
+      function fitToScreen() {
+        let minX = Infinity,
+          minY = Infinity,
+          maxX = -Infinity,
+          maxY = -Infinity;
+
+        state.tables.forEach((t) => {
+          const el = nodeElements.get(t.id);
+          if (!el) return;
+          minX = Math.min(minX, t.x);
+          minY = Math.min(minY, t.y);
+          maxX = Math.max(maxX, t.x + el.offsetWidth);
+          maxY = Math.max(maxY, t.y + el.offsetHeight);
+        });
+
+        const contentW = maxX - minX;
+        const contentH = maxY - minY;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+
+        // Espacio reservado para la cabecera superior y márgenes
+        const topPad = vw < 1024 ? 145 : 105;
+        const bottomPad = 40;
+        const sidePad = 40;
+
+        const availW = Math.max(300, vw - sidePad * 2);
+        const availH = Math.max(250, vh - topPad - bottomPad);
+
+        const scale = Math.min(availW / contentW, availH / contentH, 1.05);
+        state.scale = Math.max(0.25, scale);
+        state.tx = sidePad + (availW - contentW * state.scale) / 2 - minX * state.scale;
+        state.ty = topPad + (availH - contentH * state.scale) / 2 - minY * state.scale;
+
+        applyTransform();
+      }
+
+      function zoomAt(factor, clientX, clientY) {
+        const newScale = Math.min(2.2, Math.max(0.25, state.scale * factor));
+        const ratio = newScale / state.scale;
+
+        state.tx = clientX - (clientX - state.tx) * ratio;
+        state.ty = clientY - (clientY - state.ty) * ratio;
+        state.scale = newScale;
+        applyTransform();
+      }
+
+      // =========================================================================
+      // 9. EVENTOS DE ARRASTRE DE NODOS Y PANEO DEL FONDO
+      // =========================================================================
+      let dragMoved = false;
+
+      function onNodePointerDown(e, id) {
+        e.stopPropagation();
+        const table = state.tables.find((t) => t.id === id);
+        if (!table) return;
+
+        state.draggingNodeId = id;
+        dragMoved = false;
+
+        const worldX = (e.clientX - state.tx) / state.scale;
+        const worldY = (e.clientY - state.ty) / state.scale;
+        state.dragOffsetX = worldX - table.x;
+        state.dragOffsetY = worldY - table.y;
+
+        const el = nodeElements.get(id);
+        if (el) el.style.zIndex = '30';
+      }
+
+      viewport.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.table-card')) return;
+        state.isPanning = true;
+        state.panStartX = e.clientX - state.tx;
+        state.panStartY = e.clientY - state.ty;
+        viewport.classList.add('panning');
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (state.draggingNodeId) {
+          dragMoved = true;
+          const table = state.tables.find((t) => t.id === state.draggingNodeId);
+          const el = nodeElements.get(state.draggingNodeId);
+          if (!table || !el) return;
+
+          const worldX = (e.clientX - state.tx) / state.scale;
+          const worldY = (e.clientY - state.ty) / state.scale;
+
+          table.x = Math.round(worldX - state.dragOffsetX);
+          table.y = Math.round(worldY - state.dragOffsetY);
+
+          el.style.left = `${table.x}px`;
+          el.style.top = `${table.y}px`;
+          renderRelations();
+        } else if (state.isPanning) {
+          state.tx = e.clientX - state.panStartX;
+          state.ty = e.clientY - state.panStartY;
+          applyTransform();
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (state.draggingNodeId) {
+          const el = nodeElements.get(state.draggingNodeId);
+          if (el) el.style.zIndex = '';
+
+          // Si fue un clic sin arrastre, alternar selección del nodo
+          if (!dragMoved) {
+            state.selectedNodeId =
+              state.selectedNodeId === state.draggingNodeId ? null : state.draggingNodeId;
+            updateHighlights();
+          }
+          state.draggingNodeId = null;
+        }
+
+        if (state.isPanning) {
+          state.isPanning = false;
+          viewport.classList.remove('panning');
+          // Clic en fondo vacío limpia selección
+          if (!e.target.closest('.table-card') && state.selectedNodeId) {
+            state.selectedNodeId = null;
+            updateHighlights();
+          }
+        }
+      });
+
+      // Zoom con rueda del ratón
+      viewport.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.1 : 0.9;
+          zoomAt(factor, e.clientX, e.clientY);
+        },
+        { passive: false }
+      );
+
+      // =========================================================================
+      // 10. CONTROLES DE LA BARRA DE HERRAMIENTAS
+      // =========================================================================
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.activeFilter = btn.dataset.filter;
+          state.selectedNodeId = null;
+          updateHighlights();
+        });
+      });
+
+      document.getElementById('btn-toggle-labels').addEventListener('click', (e) => {
+        state.showLabels = !state.showLabels;
+        const btn = e.currentTarget;
+        btn.classList.toggle('opacity-50', !state.showLabels);
+        svgLabelsLayer.querySelectorAll('.rel-label-group').forEach((g) => {
+          g.style.display = state.showLabels ? 'block' : 'none';
+        });
+      });
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        zoomAt(1.18, window.innerWidth / 2, window.innerHeight / 2);
+      });
+
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        zoomAt(0.84, window.innerWidth / 2, window.innerHeight / 2);
+      });
+
+      document.getElementById('btn-fit').addEventListener('click', () => {
+        fitToScreen();
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        state.tables = INITIAL_TABLES.map((t) => ({ ...t }));
+        state.activeFilter = 'all';
+        state.selectedNodeId = null;
+        state.hoveredNodeId = null;
+        document.querySelectorAll('.filter-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.filter === 'all');
+        });
+        renderNodes();
+        renderRelations();
+        fitToScreen();
+      });
+
+      // =========================================================================
+      // 11. INICIALIZACIÓN
+      // =========================================================================
+      window.addEventListener('load', () => {
+        initStarfield();
+        renderNodes();
+        renderRelations();
+        // Pequeño retardo para asegurar que las fuentes/alturas estén calculadas
+        requestAnimationFrame(() => {
+          renderRelations();
+          fitToScreen();
+        });
+      });
+
+      window.addEventListener('resize', () => {
+        fitToScreen();
+      });
+    })();
+  </script>
+</body>
+</html>

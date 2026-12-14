@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TERRA-REF · Ranking de cultivares de sorgo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Ranking de cultivares de sorgo</h1>
+    <p id="subtitulo" class="sub"></p>
+  </header>
+
+  <section class="filtros" aria-label="Filtros">
+    <label>Variable
+      <select id="variable">
+        <option value="h">Altura del canopeo (cm)</option>
+        <option value="c">Cobertura del canopeo (%)</option>
+      </select>
+    </label>
+    <label>Temporada
+      <select id="temporada">
+        <option value="ambas">Comparar 2017 y 2018</option>
+        <option value="7">Solo 2017</option>
+        <option value="8">Solo 2018</option>
+      </select>
+    </label>
+    <label>Ordenar por
+      <select id="orden"></select>
+    </label>
+    <label>Mostrar
+      <select id="cantidad">
+        <option>10</option><option selected>20</option><option>30</option><option>50</option>
+        <option value="0">Todos</option>
+      </select>
+    </label>
+    <label>Parcelas mínimas
+      <input id="minimo" type="number" min="1" max="100" value="2">
+    </label>
+    <label>Buscar cultivar
+      <input id="buscar" type="search" placeholder="Ej: PI329403">
+    </label>
+  </section>
+
+  <section class="tarjeta">
+    <div class="barra">
+      <div id="leyenda" class="leyenda"></div>
+      <label class="check"><input id="dispersion" type="checkbox"> Mostrar ±1 desvío entre parcelas</label>
+    </div>
+    <div id="grafico"></div>
+    <p id="vacio" class="vacio" hidden>Ningún cultivar cumple los filtros. Probá bajar las parcelas mínimas o cambiar la búsqueda.</p>
+  </section>
+
+  <details class="tarjeta">
+    <summary>Ver tabla de datos</summary>
+    <button id="csv" type="button">Descargar CSV</button>
+    <div class="tabla"><table id="tabla"></table></div>
+  </details>
+
+  <footer>
+    <p><b>Cómo se calcula:</b> para cada parcela y temporada se toma el percentil 95 de sus mediciones; el valor del cultivar es el promedio de sus parcelas. Altura: escáner 3D (percentil 98). Cobertura: imágenes RGB del escáner de campo.</p>
+    <p><b>Para leer con cuidado:</b> la mayoría de los cultivares tiene solo 2 parcelas por temporada. En 2017 hubo estrés hídrico en agosto y en 2018 no, así que la diferencia entre años no se puede atribuir solo al cultivar. El eje no empieza en cero.</p>
+    <p>Fuente: TERRA-REF, tabla <code>bety.traits</code> (foto fija; ver <code>consulta.sql</code>).</p>
+  </footer>
+</main>
+<div id="tooltip" role="status" hidden></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

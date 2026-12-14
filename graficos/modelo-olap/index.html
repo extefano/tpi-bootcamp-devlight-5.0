@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TERRA-REF · Modelo OLAP propuesto</title>
+<style>
+:root{color-scheme:light;--plano:#f9f9f7;--sup:#fcfcfb;--sup2:#f1f0ec;--tinta:#0b0b0b;--tinta2:#52514e;--tenue:#898781;--grilla:#e1e0d9;--borde:rgba(11,11,11,.12);--a:#2a78d6;--b:#eb6834}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--plano:#0d0d0d;--sup:#1a1a19;--sup2:#232322;--tinta:#fff;--tinta2:#c3c2b7;--tenue:#898781;--grilla:#2c2c2a;--borde:rgba(255,255,255,.12);--a:#3987e5;--b:#d95926}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plano);color:var(--tinta);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:28px 16px 56px}
+h1{margin:0 0 6px;font-size:26px}
+h2{margin:36px 0 4px;font-size:19px}
+h3{margin:0 0 2px;font-size:15px}
+.sub{color:var(--tinta2);margin:0 0 16px}
+.aviso{background:var(--sup2);border:1px solid var(--borde);border-radius:8px;padding:10px 14px;margin:14px 0;color:var(--tinta2)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.tile,.card{background:var(--sup);border:1px solid var(--borde);border-radius:10px;padding:14px 16px}
+.tile b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.tile span{color:var(--tinta2);font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:14px}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}}
+.card p.nota{margin:2px 0 8px;color:var(--tinta2);font-size:13px}
+.leyenda{display:flex;gap:14px;margin:6px 0;color:var(--tinta2);font-size:13px}
+.leyenda span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}
+svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--tinta2);font-size:12px}
+svg .eje{fill:var(--tenue);font-variant-numeric:tabular-nums}
+svg .val{fill:var(--tinta);font-variant-numeric:tabular-nums}
+.gr{stroke:var(--grilla)}
+.cx{stroke:var(--tenue);stroke-dasharray:3 3}
+details{margin-top:8px;font-size:13px}
+summary{cursor:pointer;color:var(--tinta2)}
+.tabla{max-height:220px;overflow:auto;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:3px 8px;border-bottom:1px solid var(--grilla);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{position:sticky;top:0;background:var(--sup)}
+.dia{width:100%;max-width:900px;margin:0 auto}
+.dia .caja{fill:var(--sup);stroke:var(--borde);stroke-width:1.5}
+.dia .hecho{fill:var(--sup2);stroke:var(--a);stroke-width:2}
+.dia .link{stroke:var(--tenue);stroke-width:1.5}
+.dia .t{fill:var(--tinta);font-weight:600;font-size:13px}
+.dia .s{fill:var(--tinta2);font-size:11.5px}
+.analisis{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.analisis .card{font-size:13px}
+.analisis code,.archivos code,td code{background:var(--sup2);padding:1px 5px;border-radius:4px;font-size:12px}
+.archivos li{margin:4px 0}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--sup);border:1px solid var(--borde);border-radius:8px;padding:8px 11px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:13px;min-width:150px}
+#tip b{display:block;margin-bottom:3px}
+#tip i{display:inline-block;width:10px;height:3px;margin-right:6px;vertical-align:middle}
+footer{margin-top:32px;color:var(--tinta2);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>TERRA-REF · Modelo OLAP propuesto</h1>
+  <p class="sub">Esquema en estrella sobre la base OLTP <code>bety</code> (sorgo, temporadas 2017 y 2018) y lo que se podría analizar con él.</p>
+  <div class="aviso"><b>Estado:</b> los scripts están escritos en <code>terraref/olap/</code> pero <b>todavía no se aplicaron a la base</b>. Los gráficos de esta página usan datos reales de <code>bety</code>, consultados en modo lectura.</div>
+</header>
+
+<section class="tiles" aria-label="Resumen">
+  <div class="tile"><b>754.653</b><span>filas en la tabla de hechos principal</span></div>
+  <div class="tile"><b>3</b><span>tablas de hechos</span></div>
+  <div class="tile"><b>7</b><span>dimensiones</span></div>
+  <div class="tile"><b>4</b><span>vistas para Metabase</span></div>
+</section>
+
+<h2>Esquema en estrella</h2>
+<p class="sub">El centro es <code>fact_medicion</code>: una fila por medición de una variable, en una parcela, en una fecha, con un método.</p>
+<div class="card">
+<svg class="dia" viewBox="0 0 900 400" role="img" aria-label="Diagrama: fact_medicion rodeada de seis dimensiones">
+  <g class="link">
+    <line x1="240" y1="65" x2="340" y2="170"/><line x1="240" y1="195" x2="330" y2="200"/><line x1="240" y1="325" x2="340" y2="240"/>
+    <line x1="660" y1="65" x2="560" y2="170"/><line x1="660" y1="195" x2="570" y2="200"/><line x1="660" y1="325" x2="560" y2="240"/>
+  </g>
+  <g>
+    <rect class="caja" x="30" y="20" width="210" height="90" rx="8"/><text class="t" x="44" y="44">dim_fecha</text><text class="s" x="44" y="64">fecha, año, mes, semana</text><text class="s" x="44" y="82">temporada (experimento vigente)</text>
+    <rect class="caja" x="30" y="150" width="210" height="90" rx="8"/><text class="t" x="44" y="174">dim_parcela</text><text class="s" x="44" y="194">rango, columna, subparcela</text><text class="s" x="44" y="212">experimento, fechas de inicio y fin</text>
+    <rect class="caja" x="30" y="280" width="210" height="90" rx="8"/><text class="t" x="44" y="304">dim_cultivar</text><text class="s" x="44" y="324">nombre, especie, origen</text><text class="s" x="44" y="342">fecha de adquisición</text>
+    <rect class="caja" x="660" y="20" width="210" height="90" rx="8"/><text class="t" x="674" y="44">dim_variable</text><text class="s" x="674" y="64">nombre, etiqueta</text><text class="s" x="674" y="82">unidades (K pasa a °C)</text>
+    <rect class="caja" x="660" y="150" width="210" height="90" rx="8"/><text class="t" x="674" y="174">dim_metodo</text><text class="s" x="674" y="194">nombre, descripción</text><text class="s" x="674" y="212">cita (autor, año)</text>
+    <rect class="caja" x="660" y="280" width="210" height="90" rx="8"/><text class="t" x="674" y="304">dim_tratamiento</text><text class="s" x="674" y="324">estrés temprano, tardío, control</text><text class="s" x="674" y="342">experimento</text>
+  </g>
+  <rect class="hecho" x="330" y="90" width="240" height="220" rx="10"/>
+  <text class="t" x="450" y="118" text-anchor="middle" style="font-size:15px">fact_medicion</text>
+  <text class="s" x="450" y="140" text-anchor="middle">grano: medición · parcela · fecha · método</text>
+  <text class="s" x="450" y="172" text-anchor="middle">fecha_key, parcela_key, cultivar_key</text>
+  <text class="s" x="450" y="190" text-anchor="middle">variable_key, metodo_key, tratamiento_key</text>
+  <text class="t" x="450" y="224" text-anchor="middle">valor (en unidades estándar)</text>
+  <text class="s" x="450" y="246" text-anchor="middle">tipo_metodo · dias_desde_inicio</text>
+  <text class="s" x="450" y="264" text-anchor="middle">trait_id (id en bety.traits)</text>
+  <text class="s" x="450" y="294" text-anchor="middle" style="font-style:italic">no sumar valor entre variables</text>
+</svg>
+<details><summary>Las otras dos tablas de hechos</summary>
+<div class="tabla"><table>
+<tr><th>Tabla</th><th>Grano</th><th>Dimensiones</th><th>Medidas</th></tr>
+<tr><td><code>fact_clima_diario</code></td><td>estación · día</td><td>dim_estacion, dim_fecha</td><td>temperatura máx/mín/media, humedad, VPD, radiación, lluvia, ETo, viento</td></tr>
+<tr><td><code>fact_archivo_sensor</code></td><td>parcela · día · producto</td><td>dim_parcela, dim_fecha</td><td>n_archivos, bytes_total (muestra de 250 mil archivos)</td></tr>
+</table></div></details>
+</div>
+
+<h2>Qué hay en los datos</h2>
+<p class="sub">Todos los gráficos son interactivos: pasá el mouse por encima. Cada uno tiene su tabla de datos.</p>
+<div class="grid2">
+  <div class="card"><h3 id="t1"></h3><p class="nota">Filas de <code>bety.traits</code> por variable (las 8 con más datos).</p><div id="c1"></div></div>
+  <div class="card"><h3 id="t5"></h3><p class="nota">Archivos en la muestra cargada de <code>bety.sensor_files</code> (250.000 de 1,17 millones).</p><div id="c5"></div></div>
+</div>
+
+<h2>Análisis que habilita</h2>
+<div class="grid2" style="margin-top:10px">
+  <div class="card"><h3 id="t2"></h3><p class="nota">Promedio semanal desde el inicio del experimento (no desde la siembra). Altura con escáner 3D, cobertura con imágenes RGB.</p>
+    <div class="leyenda"><span style="--c:var(--a)">2017 (Season 4)</span><span style="--c:var(--b)">2018 (Season 6)</span></div><div id="c2"></div></div>
+  <div class="card"><h3 id="t2b"></h3><p class="nota">Cobertura del canopeo (%), mismos ejes de tiempo.</p>
+    <div class="leyenda"><span style="--c:var(--a)">2017 (Season 4)</span><span style="--c:var(--b)">2018 (Season 6)</span></div><div id="c2b"></div></div>
+  <div class="card"><h3 id="t3"></h3><p class="nota">Altura promedio de 2017 por tratamiento. Riego suspendido: tratamiento 1 del 1 al 14 de agosto (días 103 a 116), tratamiento 2 del 15 al 30 (días 117 a 132).</p>
+    <div class="leyenda"><span style="--c:var(--a)">Estrés temprano (1)</span><span style="--c:var(--b)">Estrés tardío (2)</span></div><div id="c3"></div></div>
+  <div class="card"><h3 id="t4"></h3><p class="nota">Grados-día acumulados (base 10 °C) de la estación 1. La lluvia acumulada aparece en el detalle.</p>
+    <div class="leyenda"><span style="--c:var(--a)">2017</span><span style="--c:var(--b)">2018</span></div><div id="c4"></div></div>
+</div>
+
+<div class="analisis" style="margin-top:14px">
+  <div class="card"><h3>Curvas de crecimiento</h3>Altura y cobertura por tiempo desde el inicio, por cultivar. Vista: <code>v_parcela_dia</code>.</div>
+  <div class="card"><h3>Efecto del estrés hídrico</h3>Tratamiento 1 contra 2 en altura, cobertura y temperatura de hoja. Vista: <code>v_parcela_dia</code>.</div>
+  <div class="card"><h3>Ranking y estabilidad</h3>El gráfico de cultivares y su variación entre temporadas. Vista: <code>v_ranking_cultivar</code>.</div>
+  <div class="card"><h3>Mapa del campo</h3>Mapa de calor por rango y columna para separar efecto de zona y de cultivar. Tabla: <code>fact_medicion</code> + <code>dim_parcela</code>.</div>
+  <div class="card"><h3>Clima contra crecimiento</h3>Altura contra grados-día y lluvia acumulados. Vista: <code>v_clima_gdd</code>.</div>
+  <div class="card"><h3>Calidad de datos</h3>Método manual contra escáner, y mediciones por parcela y fecha. Tabla: <code>fact_medicion</code>.</div>
+  <div class="card"><h3>Cobertura de sensores</h3>Qué meses y productos tienen más capturas (sobre la muestra). Vista: <code>v_cobertura_sensor</code>.</div>
+</div>
+
+<h2>Archivos</h2>
+<ul class="archivos">
+  <li><code>terraref/olap/01_schema.sql</code>: esquema, dimensiones, hechos, índices y RLS.</li>
+  <li><code>terraref/olap/02_carga.sql</code>: carga completa en una transacción, con chequeo de tamaño.</li>
+  <li><code>terraref/olap/03_vistas.sql</code>: <code>v_parcela_dia</code>, <code>v_ranking_cultivar</code>, <code>v_clima_gdd</code>, <code>v_cobertura_sensor</code>.</li>
+  <li><code>terraref/olap/README.md</code>: orden de ejecución y reglas para analizar.</li>
+</ul>
+
+<footer>
+<p><b>Para leer con cuidado:</b> el tiempo se mide desde el inicio del experimento, no desde la siembra, así que las curvas de 2017 y 2018 no están alineadas por fecha de siembra. En 2017 hubo estrés hídrico y en 2018 no. La base ocupa unos 323 MB de los 500 MB del plan Free; el esquema <code>olap</code> sumaría un estimado de 90 MB que todavía no se midió.</p>
+</footer>
+</main>
+<div id="tip" hidden></div>
+<script>
+const DATA={
+ vars:[["canopy_cover",165782],["canopy_height",98137],["leaf_angle_mean",68348],["leaf_angle_alpha",68348],["leaf_angle_beta",68348],["leaf_angle_chi",68348],["leaf_length",49822],["leaf_width",49658]],
+ sensores:[["rgb_geotiff_plots",178155],["ir_geotiff_plots",37955],["laser3d_las_plots",32131],["rgb_fullfield (campo completo)",1759]],
+ altura:{a:[[7,10.5],[14,11.4],[21,17.3],[28,25.9],[35,45.2],[42,99.6],[49,134.8],[56,191.4],[63,225.5],[70,249.4],[77,272],[84,284.1],[91,293.7],[105,324.2],[112,330.2],[119,337.8],[126,344.6]],
+         b:[[7,10.5],[14,11.4],[21,11.6],[28,11.4],[35,12.5],[42,19.1],[49,33.3],[56,66.9],[63,94.3],[70,149.4],[77,193.4],[84,224.2],[91,245.9],[98,261.4],[105,264.6],[112,265.5]]},
+ cober:{a:[[7,0],[14,1.1],[21,4.6],[28,15.2],[35,46.5],[42,72.9],[49,86.3],[56,88.8],[63,90],[70,87.3],[77,79.5],[84,65.7],[91,72.9],[98,65.3],[105,61.8],[112,50],[119,51.6],[126,46.5],[133,35.3]],
+        b:[[7,0],[21,0],[28,0.3],[35,1.5],[42,11.6],[49,25.4],[56,62.7],[63,86.2],[70,91.8],[77,92.5],[84,90.8],[91,86.5],[98,83.4],[105,65.3],[112,30.1]]},
+ estres:{a:[[7,10.4],[14,11.3],[21,16.9],[28,25.5],[35,44.6],[42,98.6],[49,133.6],[56,190.4],[63,224.9],[70,248.9],[77,272.4],[84,284],[91,294.6],[105,323.7],[112,328.2],[119,336.8],[126,347.2]],
+         b:[[7,10.6],[14,11.5],[21,17.9],[28,26.5],[35,46.1],[42,100.9],[49,136.7],[56,192.8],[63,226.4],[70,250.2],[77,271.4],[84,284.1],[91,292.2],[105,324.9],[112,332.9],[119,339.3],[126,341.1]]},
+ gdd:{a:[[0,14],[7,118],[14,217],[21,303],[28,402],[35,528],[42,658],[49,816],[56,949],[63,1128],[70,1309],[77,1485],[84,1664],[91,1817],[98,1970],[105,2121],[112,2283],[119,2433],[126,2585],[133,2752],[140,2908],[147,3061]],
+      b:[[0,15],[7,114],[14,180],[21,290],[28,376],[35,513],[42,624],[49,744],[56,871],[63,1017],[70,1176],[77,1316],[84,1479],[91,1641],[98,1796],[105,1961],[112,2144]]},
+ lluvia:{a:{0:0,7:0,14:0,21:.5,28:.5,35:.5,42:.5,49:.5,56:.5,63:.5,70:.5,77:.5,84:.5,91:3.8,98:34.3,105:34.8,112:34.8,119:50.8,126:50.8,133:50.8,140:50.8,147:50.8},
+         b:{0:0,7:0,14:0,21:0,28:0,35:0,42:0,49:0,56:0,63:0,70:0,77:3.6,84:3.6,91:3.6,98:4.3,105:4.3,112:5.1}}
+};
+const $=id=>document.getElementById(id), tip=$("tip");
+const fmt=(n,d=0)=>n.toLocaleString("es-AR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const S=(t,a,p)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const nice=r=>{const b=r/5,m=10**Math.floor(Math.log10(b));return [1,2,5,10].map(x=>x*m).find(x=>x>=b)};
+function showTip(html,x,y){tip.innerHTML=html;tip.hidden=false;const r=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(x+14,innerWidth-r.width-8))+"px";tip.style.top=(y+14+r.height>innerHeight?y-r.height-10:y+14)+"px"}
+const hideTip=()=>tip.hidden=true;
+
+function tablaDatos(host,cab,filas){
+  const d=document.createElement("details"),s=document.createElement("summary");s.textContent="Ver tabla de datos";d.append(s);
+  const w=document.createElement("div");w.className="tabla";const t=document.createElement("table");
+  const tr=t.insertRow();cab.forEach(c=>{const th=document.createElement("th");th.textContent=c;tr.append(th)});
+  filas.forEach(f=>{const r=t.insertRow();f.forEach(v=>r.insertCell().textContent=typeof v==="number"?fmt(v,v%1?1:0):v)});
+  w.append(t);d.append(w);host.append(d);
+}
+
+function barras(host,rows,color){
+  const W=host.clientWidth||460,izq=Math.min(190,W*.42),der=70,alto=28,H=rows.length*alto+8,max=Math.max(...rows.map(r=>r[1]));
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,height:H,role:"img"},host);
+  rows.forEach(([n,v],i)=>{const y=i*alto+4,w=Math.max(8,(v/max)*(W-izq-der));
+    S("text",{x:izq-8,y:y+alto/2+1,"text-anchor":"end"},svg).textContent=n;
+    const g=S("g",{},svg);
+    S("path",{d:`M${izq},${y+5}h${w-4}a4,4 0 0 1 4,4v${alto-20}a4,4 0 0 1 -4,4h-${w-4}z`,fill:color},g);
+    S("text",{class:"val",x:izq+w+6,y:y+alto/2+1},g).textContent=fmt(v);
+    const hit=S("rect",{x:0,y,width:W,height:alto,fill:"transparent"},svg);
+    hit.addEventListener("pointermove",e=>showTip(`<b>${n}</b>${fmt(v)} filas`,e.clientX,e.clientY));
+    hit.addEventListener("pointerleave",hideTip);
+  });
+}
+
+function lineas(host,o){
+  const W=host.clientWidth||460,H=250,m={l:46,r:70,t:14,b:34};
+  const xs=[...new Set(o.series.flatMap(s=>s.pts.map(p=>p[0])))].sort((a,b)=>a-b),xmax=xs[xs.length-1];
+  const ymax0=Math.max(...o.series.flatMap(s=>s.pts.map(p=>p[1]))),st=nice(ymax0),ymax=Math.ceil(ymax0/st)*st;
+  const X=v=>m.l+v/xmax*(W-m.l-m.r),Y=v=>H-m.b-v/ymax*(H-m.t-m.b);
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,height:H,role:"img","aria-label":o.titulo},host);
+  (o.bandas||[]).forEach(b=>{S("rect",{x:X(b[0]),y:m.t,width:X(b[1])-X(b[0]),height:H-m.t-m.b,fill:"var(--tenue)",opacity:.14},svg)});
+  for(let v=0;v<=ymax+1e-9;v+=st){S("line",{class:"gr",x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v)},svg);S("text",{class:"eje",x:m.l-6,y:Y(v)+4,"text-anchor":"end"},svg).textContent=fmt(v)}
+  for(let v=0;v<=xmax;v+=Math.ceil(xmax/7/7)*7)S("text",{class:"eje",x:X(v),y:H-m.b+16,"text-anchor":"middle"},svg).textContent=v;
+  S("text",{class:"eje",x:(m.l+W-m.r)/2,y:H-2,"text-anchor":"middle"},svg).textContent=o.xt;
+  S("text",{class:"eje",x:4,y:10},svg).textContent=o.yt;
+  const ocupado=[];
+  o.series.forEach(s=>{
+    S("path",{d:s.pts.map((p,i)=>(i?"L":"M")+X(p[0])+","+Y(p[1])).join(""),fill:"none",stroke:s.color,"stroke-width":2,"stroke-linejoin":"round"},svg);
+    const u=s.pts[s.pts.length-1];S("circle",{cx:X(u[0]),cy:Y(u[1]),r:4,fill:s.color,stroke:"var(--sup)","stroke-width":2},svg);
+    let ly=Y(u[1])+4;while(ocupado.some(v=>Math.abs(v-ly)<14))ly+=14;ocupado.push(ly);
+    S("text",{class:"val",x:X(u[0])+8,y:ly},svg).textContent=s.corto;
+  });
+  const cur=S("line",{class:"cx",y1:m.t,y2:H-m.b,visibility:"hidden"},svg),dots=o.series.map(s=>S("circle",{r:5,fill:s.color,stroke:"var(--sup)","stroke-width":2,visibility:"hidden"},svg));
+  const hit=S("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:"transparent"},svg);
+  hit.addEventListener("pointermove",e=>{
+    const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width;
+    const x=xs.reduce((a,b)=>Math.abs(X(b)-px)<Math.abs(X(a)-px)?b:a);
+    cur.setAttribute("x1",X(x));cur.setAttribute("x2",X(x));cur.setAttribute("visibility","visible");
+    let h=`<b>${o.xt.split(" ")[0]} ${x}</b>`;
+    o.series.forEach((s,i)=>{const p=s.pts.find(q=>q[0]===x);if(p){dots[i].setAttribute("cx",X(x));dots[i].setAttribute("cy",Y(p[1]));dots[i].setAttribute("visibility","visible");h+=`<div><i style="background:${s.color}"></i>${s.nombre}: <b style="display:inline">${fmt(p[1],1)}</b>${o.extra?o.extra(s,x):""}</div>`}else dots[i].setAttribute("visibility","hidden")});
+    showTip(h,e.clientX,e.clientY)});
+  hit.addEventListener("pointerleave",()=>{hideTip();cur.setAttribute("visibility","hidden");dots.forEach(d=>d.setAttribute("visibility","hidden"))});
+}
+function tablaSeries(host,series,unidad,extra){
+  const xs=[...new Set(series.flatMap(s=>s.pts.map(p=>p[0])))].sort((a,b)=>a-b);
+  tablaDatos(host,["Día",...series.map(s=>s.nombre+" ("+unidad+")"),...(extra?extra.cab:[])],xs.map(x=>[x,...series.map(s=>{const p=s.pts.find(q=>q[0]===x);return p?p[1]:"–"}),...(extra?extra.fila(x):[])]));
+}
+
+const A="var(--a)",B="var(--b)";
+function dibujar(){
+  for(const id of ["c1","c5","c2","c2b","c3","c4"])$(id).replaceChildren();
+  $("t1").textContent="Cobertura es la variable con más mediciones (166 mil), seguida de altura (98 mil)";
+  barras($("c1"),DATA.vars,A);tablaDatos($("c1"),["Variable","Filas"],DATA.vars);
+  $("t5").textContent="Siete de cada diez archivos de la muestra son imágenes RGB por parcela";
+  barras($("c5"),DATA.sensores,A);tablaDatos($("c5"),["Producto","Archivos"],DATA.sensores);
+
+  $("t2").textContent="2018 tardó unas tres semanas más que 2017 en pasar los 100 cm de altura";
+  const alt=[{nombre:"2017",corto:"2017",color:A,pts:DATA.altura.a},{nombre:"2018",corto:"2018",color:B,pts:DATA.altura.b}];
+  lineas($("c2"),{series:alt,xt:"Día desde el inicio",yt:"cm",titulo:"Altura"});tablaSeries($("c2"),alt,"cm");
+  $("t2b").textContent="La cobertura sube más rápido en 2017 y cae al final en ambas temporadas";
+  const cob=[{nombre:"2017",corto:"2017",color:A,pts:DATA.cober.a},{nombre:"2018",corto:"2018",color:B,pts:DATA.cober.b}];
+  lineas($("c2b"),{series:cob,xt:"Día desde el inicio",yt:"%",titulo:"Cobertura"});tablaSeries($("c2b"),cob,"%");
+
+  $("t3").textContent="El estrés hídrico de agosto casi no mueve la altura promedio: menos de 7 cm de diferencia";
+  const est=[{nombre:"Estrés temprano",corto:"Temprano",color:A,pts:DATA.estres.a},{nombre:"Estrés tardío",corto:"Tardío",color:B,pts:DATA.estres.b}];
+  lineas($("c3"),{series:est,xt:"Día desde el inicio",yt:"cm",titulo:"Altura por tratamiento",bandas:[[103,116],[117,132]]});tablaSeries($("c3"),est,"cm");
+
+  $("t4").textContent="Calor acumulado parecido entre temporadas; 2017 recibió más lluvia (34,8 mm contra 5,1 mm al día 112)";
+  const gd=[{nombre:"2017",corto:"2017",color:A,pts:DATA.gdd.a,ll:DATA.lluvia.a},{nombre:"2018",corto:"2018",color:B,pts:DATA.gdd.b,ll:DATA.lluvia.b}];
+  lineas($("c4"),{series:gd,xt:"Día desde el inicio",yt:"grados-día",titulo:"Grados-día",extra:(s,x)=>` · lluvia acum. ${fmt(s.ll[x],1)} mm`});
+  tablaSeries($("c4"),gd,"GDD",{cab:["Lluvia 2017 (mm)","Lluvia 2018 (mm)"],fila:x=>[DATA.lluvia.a[x]??"–",DATA.lluvia.b[x]??"–"]});
+}
+dibujar();addEventListener("resize",dibujar);addEventListener("scroll",hideTip);
+</script>
+</body>
+</html>
