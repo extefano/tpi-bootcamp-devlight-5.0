@@ -1,0 +1,156 @@
+name: CD — Deploy QA en EC2 (AWS SSM)
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "ia/**"
+      - "infra/docker/**"
+      - ".github/workflows/deploy-qa.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-qa-ec2
+  cancel-in-progress: false
+
+jobs:
+  test-antes-de-deploy-qa:
+    name: Verificar tests antes del deploy QA
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ia
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ia/requirements.txt
+
+      - name: Instalar dependencias y correr pytest
+        run: |
+          pip install -r requirements.txt
+          python -m pytest -q tests
+
+  deploy-qa:
+    name: Desplegar /QA/ en EC2 vía AWS SSM
+    needs: test-antes-de-deploy-qa
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+      EC2_INSTANCE_ID: ${{ secrets.EC2_INSTANCE_ID }}
+      EC2_REPO_DIR: ${{ vars.EC2_REPO_DIR || '/home/ubuntu/tpi-bootcamp-devlight-5.0' }}
+    steps:
+      - name: Autenticar en AWS con OIDC (sin claves estáticas)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Ejecutar deploy remoto de QA (/QA/) vía SSM SendCommand
+        run: |
+          set -euo pipefail
+
+          SCRIPT=$(cat <<EOF_REMOTE
+          set -euo pipefail
+          REPO="${EC2_REPO_DIR}"
+          QA_DIR="${EC2_REPO_DIR}-qa"
+
+          echo "=== [1/4] Actualizando worktree QA (origin/develop) en \$QA_DIR ==="
+          sudo -u ubuntu git -C "\$REPO" fetch origin develop
+          if [ -d "\$QA_DIR" ] && sudo -u ubuntu git -C "\$QA_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+            sudo -u ubuntu git -C "\$QA_DIR" checkout --detach origin/develop
+          else
+            sudo -u ubuntu git -C "\$REPO" worktree prune
+            sudo -u ubuntu git -C "\$REPO" worktree add --detach "\$QA_DIR" origin/develop
+          fi
+
+          echo "=== [2/4] Reconstruyendo asistente-ia-qa y portal (Caddy con PWA); producción asistente-ia no se toca ==="
+          cd "\$REPO/infra/docker"
+          sudo -u ubuntu env QA_IA_CONTEXT="\$QA_DIR/ia" QA_DIR="\$QA_DIR" docker compose \
+            -f docker-compose.yml \
+            -f docker-compose.local.yml \
+            -f docker-compose.portal.yml \
+            -f "\$QA_DIR/infra/docker/docker-compose.qa.yml" \
+            up -d --no-deps --build asistente-ia-qa portal
+
+          echo "=== [3/4] Esperando a que Caddy (portal) levante con la config nueva ==="
+          sleep 5
+          docker exec olist-portal caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+          echo "=== [4/4] Verificando salud de /QA/ y estado de contenedores ==="
+          HEALTHY=0
+          for i in \$(seq 1 20); do
+            if docker exec olist-asistente-ia-qa python -c "import urllib.request; print(urllib.request.urlopen('http://localhost:8501/QA/_stcore/health').read().decode())" 2>/dev/null; then
+              HEALTHY=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "\$HEALTHY" -ne 1 ]; then
+            echo "ERROR: asistente-ia-qa no respondió ok en /QA/_stcore/health" >&2
+            docker logs --tail 40 olist-asistente-ia-qa >&2 || true
+            exit 1
+          fi
+          docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
+          EOF_REMOTE
+          )
+
+          PARAMS=$(jq -n --arg cmd "$SCRIPT" '{commands: [$cmd]}')
+
+          CMD_ID=$(aws ssm send-command \
+            --region "$AWS_REGION" \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --comment "GitHub Actions QA deploy ${GITHUB_SHA::7}" \
+            --timeout-seconds 300 \
+            --parameters "$PARAMS" \
+            --query "Command.CommandId" \
+            --output text)
+
+          echo "SSM CommandId: $CMD_ID"
+
+          set +e
+          aws ssm wait command-executed \
+            --region "$AWS_REGION" \
+            --command-id "$CMD_ID" \
+            --instance-id "$EC2_INSTANCE_ID"
+          WAIT_RC=$?
+          set -e
+
+          STATUS=$(aws ssm get-command-invocation \
+            --region "$AWS_REGION" \
+            --command-id "$CMD_ID" \
+            --instance-id "$EC2_INSTANCE_ID" \
+            --query "Status" \
+            --output text)
+
+          echo "=== STDOUT EC2 ==="
+          aws ssm get-command-invocation \
+            --region "$AWS_REGION" \
+            --command-id "$CMD_ID" \
+            --instance-id "$EC2_INSTANCE_ID" \
+            --query "StandardOutputContent" \
+            --output text
+
+          STDERR=$(aws ssm get-command-invocation \
+            --region "$AWS_REGION" \
+            --command-id "$CMD_ID" \
+            --instance-id "$EC2_INSTANCE_ID" \
+            --query "StandardErrorContent" \
+            --output text)
+          if [ -n "$STDERR" ] && [ "$STDERR" != "None" ]; then
+            echo "=== STDERR EC2 ==="
+            echo "$STDERR"
+          fi
+
+          echo "SSM Status final: $STATUS"
+          if [ "$STATUS" != "Success" ] || [ "$WAIT_RC" -ne 0 ]; then
+            exit 1
+          fi

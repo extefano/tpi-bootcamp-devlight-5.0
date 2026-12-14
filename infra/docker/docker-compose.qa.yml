@@ -1,0 +1,51 @@
+# Servicio QA del portal Olist Analytics (issue #34), desplegado automáticamente
+# desde la rama `develop` hacia https://dashboard-g10-olist.dev.ar/QA/.
+#
+# Uso en la EC2 (sin afectar el contenedor de producción `asistente-ia`):
+#   QA_IA_CONTEXT=/home/ubuntu/tpi-bootcamp-devlight-5.0-qa/ia \
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml \
+#     -f docker-compose.portal.yml -f docker-compose.qa.yml \
+#     up -d --no-deps --build asistente-ia-qa
+services:
+  asistente-ia-qa:
+    build:
+      context: ${QA_IA_CONTEXT:-../../ia}
+    image: olist-asistente-ia:qa
+    container_name: olist-asistente-ia-qa
+    restart: unless-stopped
+    environment:
+      IA_DB_HOST: postgres-dw
+      IA_DB_PORT: "5432"
+      IA_DB_USER: ia_ro
+      IA_DB_PASSWORD: ${IA_DB_PASSWORD:?Definir IA_DB_PASSWORD en .env}
+      IA_DB_NAME: ${DW_POSTGRES_DB:-olist_dw}
+      IA_METABASE_DB_NAME: ${MB_DB_NAME:-metabase_app}
+      BEDROCK_MODEL_ID: ${BEDROCK_MODEL_ID:-us.amazon.nova-2-lite-v1:0}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-2}
+      IA_PREGUNTAS_POR_MINUTO: ${IA_PREGUNTAS_POR_MINUTO:-6}
+      IA_TOPE_DIARIO: ${IA_TOPE_DIARIO:-400}
+      PORTAL_USER: ${PORTAL_USER:-olist}
+      PORTAL_PASSWORD_HASH: ${PORTAL_PASSWORD_HASH:?Definir PORTAL_PASSWORD_HASH en .env}
+      PORTAL_SESSION_TTL_DAYS: ${PORTAL_SESSION_TTL_DAYS:-30}
+      PORTAL_SESSION_SECRET: ${PORTAL_SESSION_SECRET:-}
+      STREAMLIT_SERVER_BASE_URL_PATH: QA
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/QA/_stcore/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - ./ia-logs:/app/logs
+    mem_limit: 400m
+    networks:
+      - olist-net
+
+  # PWA (issue #36): el deploy de QA también reconstruye la puerta compartida con el Caddy propio
+  # (replace-response) y los archivos PWA del worktree de develop. QA_DIR = worktree de develop.
+  portal:
+    build:
+      context: ${QA_DIR:-.}/infra/docker/caddy
+    image: olist-portal-caddy:latest
+    volumes:
+      - ${QA_DIR:-.}/infra/docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${QA_DIR:-.}/infra/docker/caddy/pwa:/srv/pwa:ro

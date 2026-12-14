@@ -16,12 +16,20 @@ def _tableros() -> list[dict]:
 
 cab_izq, cab_der = st.columns([3, 2], vertical_alignment="center")
 with cab_izq:
-    st.subheader("Tableros del proyecto")
+    st.markdown(
+        """
+        <div class="olist-kicker olist-kicker--bi">BI · Metabase</div>
+        <h2 class="olist-section-title">Tableros del proyecto</h2>
+        """,
+        unsafe_allow_html=True,
+    )
 with cab_der:
     b1, b2 = st.columns(2)
     if b1.button("Preguntale a la IA", icon=":material/smart_toy:", type="primary", use_container_width=True):
         st.switch_page("vistas/asistente.py")
     b2.link_button("Editar en Metabase", "/collection/root", use_container_width=True)
+
+st.markdown('<div class="olist-divider"></div>', unsafe_allow_html=True)
 
 try:
     tableros = _tableros()

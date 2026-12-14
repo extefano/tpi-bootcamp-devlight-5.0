@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 DESTINO = Path(__file__).resolve().parent.parent / "infra/docker/caddy/pwa/pwa-icons"
-AZUL, BLANCO, ACENTO = "#1F4E79", "#FFFFFF", "#F2A900"
+AZUL, BLANCO, ACENTO = "#ED5700", "#FFFFFF", "#2A1A12"  # paleta del sitio (ver docs/paleta-estetica-olist.md)
 
 
 def icono(tam: int, margen: float, redondeo: float) -> Image.Image:

@@ -3,14 +3,14 @@
   "short_name": "Olist",
   "description": "Dashboards y Asistente IA del proyecto Olist",
   "lang": "es",
-  "start_url": "/portal/",
-  "scope": "/portal/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#1F4E79",
+  "background_color": "#FBF6F1",
+  "theme_color": "#ED5700",
   "icons": [
-    {"src": "/portal/pwa-icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "/portal/pwa-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "/portal/pwa-icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "pwa-icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "pwa-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "pwa-icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }

@@ -1,8 +1,8 @@
-// Service worker del portal (scope /portal/). Solo ofrece una pantalla offline para navegaciones.
+// Service worker del portal (scope = carpeta donde se sirve: /portal/ o /QA/). Solo ofrece una pantalla offline para navegaciones.
 // No cachea websocket, sesión, datos ni el iframe de Metabase.
 const CACHE = "olist-pwa-v1";
-const OFFLINE_URL = "/portal/offline.html";
-const PRECACHE = [OFFLINE_URL, "/portal/pwa-icons/icon-192.png"];
+const OFFLINE_URL = new URL("offline.html", self.registration.scope).href;
+const PRECACHE = [OFFLINE_URL, new URL("pwa-icons/icon-192.png", self.registration.scope).href];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
