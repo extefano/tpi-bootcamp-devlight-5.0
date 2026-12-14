@@ -44,3 +44,6 @@ infra/docker/caddy-data/
 infra/docker/caddy-config/
 infra/docker/.env.bak*
 AWS_ACCESOS.md
+
+# Renders temporales del diagrama de arquitectura
+docs/arquitectura/.tmp/

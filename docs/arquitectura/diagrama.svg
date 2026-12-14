@@ -1,0 +1,251 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 576" width="1024" height="768" font-family="Poppins, sans-serif">
+  <!--
+    Diagrama de arquitectura Olist — reconstrucción editable del diseño de Canva.
+    Sistema de coordenadas: viewBox 768 x 576 (el original de Canva, exportado a 1024 x 768 px).
+    Capas (de abajo hacia arriba): fondo · contenedores · flechas · nodos.
+    Cada nodo es un <g id="nodo-..."> con su ícono (PNG en assets/) y sus textos reales.
+    Para mover un nodo: agregar transform="translate(dx dy)" a su <g> y ajustar las flechas que llegan.
+  -->
+  <defs>
+    <style>
+      @font-face { font-family: 'Poppins'; font-weight: 400; font-style: normal; src: url('assets/fonts/Poppins-Regular.ttf') format('truetype'); }
+      @font-face { font-family: 'Poppins'; font-weight: 400; font-style: italic; src: url('assets/fonts/Poppins-Italic.ttf') format('truetype'); }
+      @font-face { font-family: 'Poppins'; font-weight: 500; font-style: italic; src: url('assets/fonts/Poppins-MediumItalic.ttf') format('truetype'); }
+      @font-face { font-family: 'Poppins'; font-weight: 600; font-style: italic; src: url('assets/fonts/Poppins-SemiBoldItalic.ttf') format('truetype'); }
+      @font-face { font-family: 'Poppins'; font-weight: 800; font-style: italic; src: url('assets/fonts/Poppins-ExtraBoldItalic.ttf') format('truetype'); }
+      text { text-anchor: middle; }
+      .titulo-grande { font-weight: 400; font-style: normal; font-size: 11.72px; }
+      .titulo { font-weight: 400; font-style: normal; font-size: 9.52px; }
+      .rotulo { font-weight: 400; font-style: italic; font-size: 8.51px; }
+      .rotulo-flecha { font-weight: 400; font-style: italic; font-size: 7.5px; }
+      .numero { font-weight: 500; font-style: italic; font-size: 7.0px; }
+      .capa-titulo { font-weight: 800; font-style: italic; font-size: 8.63px; }
+      .capa-subtitulo { font-weight: 600; font-style: italic; font-size: 8.76px; }
+      .flecha { fill: none; stroke: #000000; stroke-width: 1.5; opacity: 0.6; }
+      .flecha.naranja { stroke: #ed5700; opacity: 1; }
+      .flecha.discontinua { stroke-dasharray: 4.5 1.5; }
+      .caja { fill: none; stroke: #000000; stroke-width: 1.5; opacity: 0.7; }
+      .contorno { paint-order: stroke; stroke-linejoin: round; }
+    </style>
+    <!-- Puntas de flecha (mismo tamaño que Canva: 3 x 4.5, contorno redondeado) -->
+    <marker id="punta" markerUnits="userSpaceOnUse" viewBox="-2 -4 8 8" markerWidth="8" markerHeight="8" refX="0" refY="0" orient="auto-start-reverse" overflow="visible">
+      <path d="M 0 -2.25 L 3 0 L 0 2.25 Z" fill="#000000" stroke="#000000" stroke-width="1.5" stroke-linejoin="round"/>
+    </marker>
+    <marker id="punta-naranja" markerUnits="userSpaceOnUse" viewBox="-2 -4 8 8" markerWidth="8" markerHeight="8" refX="0" refY="0" orient="auto-start-reverse" overflow="visible">
+      <path d="M 0 -2.25 L 3 0 L 0 2.25 Z" fill="#ed5700" stroke="#ed5700" stroke-width="1.5" stroke-linejoin="round"/>
+    </marker>
+    <clipPath id="lienzo"><rect x="0" y="0" width="768" height="576"/></clipPath>
+  </defs>
+
+  <!-- ============================== FONDO ============================== -->
+  <!-- Franjas de color plano apiladas de afuera hacia la esquina superior izquierda: -->
+  <!-- arena (todo) · ocre y salmón (curvas) · rosa y blanco (círculos). Cambiar "fill" para recolorear. -->
+  <g id="capa-fondo" clip-path="url(#lienzo)">
+    <rect id="fondo-arena" x="0" y="0" width="768" height="576" fill="#c9996d"/>
+    <path id="fondo-ocre" fill="#e1a16a" d="M 680.58 -4.31 C 660.17 28.74 640.7 63.22 619.35 94.85 C 598 126.48 576.3 156.46 552.48 185.47 C 528.66 214.48 503.12 242.54 476.41 268.91 C 449.7 295.29 421.34 320.17 392.23 343.72 C 363.12 367.27 332.45 389.37 301.73 410.23 C 271.01 431.1 239.47 450.2 207.92 468.91 C 176.37 487.62 146.1 504.35 112.43 522.51 C 78.76 540.67 41.4 559.4 5.89 577.85 L -300 877.85 L -300 -300 L 680.58 -300 Z"/>
+    <path id="fondo-salmon" fill="#ffad87" d="M 427.26 -8.3 C 415.8 23.09 404 56.11 392.87 85.88 C 381.74 115.65 372.14 142.44 360.45 170.33 C 348.76 198.22 336.53 226.03 322.71 253.23 C 308.89 280.43 294.08 307.6 277.53 333.54 C 260.97 359.48 242.75 384.74 223.38 408.87 C 204.01 433 183.8 457.59 161.31 478.31 C 138.82 499.03 115.66 516.26 88.43 533.17 C 61.2 550.07 28.11 564.22 -2.05 579.74 L -300 879.74 L -300 -300 L 427.26 -300 Z"/>
+    <circle id="fondo-rosa" cx="-424.67" cy="-319.83" r="779.48" fill="#ffe5de"/>
+    <circle id="fondo-blanco" cx="-504.47" cy="-636.28" r="920.34" fill="#ffffff"/>
+    <!-- Frontera Supabase / AWS: línea de puntos -->
+    <path id="frontera-supabase-aws" d="M 0.9 339.07 C 119.98 245.59 235.61 134.31 287.64 -11.43" fill="none" stroke="#156441" stroke-width="2.25" stroke-dasharray="2.25 2.25" stroke-dashoffset="1.13"/>
+  </g>
+
+  <!-- ============================== CONTENEDORES ============================== -->
+  <g id="capa-contenedores">
+    <!-- Monitor (pie) debajo de la caja EC2 -->
+    <g id="monitor" fill="#231f20" stroke="#231f20" stroke-width="1.5">
+      <rect id="monitor-cuello" x="505.36" y="427.04" width="16.63" height="36.3"/>
+      <path id="monitor-base" d="M 461.640625 463.328125 L 565.617188 463.328125 C 566.191406 463.328125 566.757812 463.386719 567.320312 463.496094 C 567.882812 463.609375 568.429688 463.773438 568.957031 463.996094 C 569.488281 464.214844 569.992188 464.484375 570.46875 464.800781 C 570.945312 465.121094 571.386719 465.480469 571.789062 465.886719 C 572.195312 466.292969 572.558594 466.734375 572.875 467.210938 C 573.195312 467.6875 573.464844 468.191406 573.683594 468.722656 C 573.902344 469.253906 574.066406 469.796875 574.179688 470.359375 C 574.292969 470.921875 574.347656 471.492188 574.347656 472.066406 L 452.867188 472.066406 C 452.867188 471.488281 452.925781 470.921875 453.035156 470.355469 C 453.148438 469.792969 453.316406 469.242188 453.535156 468.710938 C 453.757812 468.179688 454.027344 467.675781 454.347656 467.199219 C 454.667969 466.71875 455.03125 466.277344 455.441406 465.871094 C 455.847656 465.464844 456.292969 465.105469 456.769531 464.785156 C 457.25 464.46875 457.753906 464.199219 458.289062 463.980469 C 458.820312 463.761719 459.367188 463.597656 459.933594 463.488281 C 460.496094 463.378906 461.066406 463.328125 461.640625 463.328125 Z M 461.640625 463.328125"/>
+    </g>
+    <!-- Canva usa borde "interior": se ve 1.5 de trazo dentro del contorno (rect inset 0.75) -->
+    <g id="caja-ec2">
+      <rect x="313.39" y="253.4" width="392.61" height="197.14" rx="11.25" fill="#e6cab1"/>
+      <rect x="314.14" y="254.15" width="391.11" height="195.64" rx="10.5" fill="none" stroke="#4d4444" stroke-width="1.5"/>
+    </g>
+    <rect id="caja-medallion" class="caja" x="334.15" y="346.22" width="293.3" height="87.55" rx="23.25"/>
+    <rect id="caja-olist" class="caja" x="30.67" y="119.36" width="114.07" height="87.55" rx="23.25"/>
+  </g>
+
+  <!-- ============================== FLECHAS ============================== -->
+  <g id="capa-flechas">
+    <!-- Supabase → Lambda (extracción) -->
+    <g id="flecha-supabase-lambda">
+      <path class="flecha" d="M 79.26 207.67 V 304.37 H 93.89" marker-end="url(#punta)"/>
+    </g>
+    <!-- EventBridge → Lambda (disparo) -->
+    <g id="flecha-eventbridge-lambda">
+      <path class="flecha discontinua" d="M 118.91 393.5 V 364.05" marker-end="url(#punta)"/>
+    </g>
+    <!-- Lambda → S3 -->
+    <g id="flecha-lambda-s3">
+      <path class="flecha" d="M 146.73 297.78 H 206.65" marker-end="url(#punta)"/>
+    </g>
+    <!-- Lambda → SSM (Load Order) -->
+    <g id="flecha-lambda-ssm">
+      <path class="flecha discontinua" d="M 147.34 291.41 L 321.11 175.52" marker-end="url(#punta)"/>
+      <text id="t-load-order" class="rotulo-flecha" transform="rotate(-33.86 247.67 214.7)"><tspan x="247.5" y="217.24">Load Order</tspan></text>
+    </g>
+    <!-- SSM → SNS (Notifications) -->
+    <g id="flecha-ssm-sns">
+      <path class="flecha discontinua" d="M 383.24 168.35 H 550.11" marker-end="url(#punta)"/>
+      <text id="t-notifications" class="rotulo-flecha"><tspan x="469.83" y="165.37" font-size="7.54">Notifications</tspan></text>
+    </g>
+    <!-- SSM → Orchestrator (Run Orchestrator Script) -->
+    <g id="flecha-ssm-orchestrator">
+      <path class="flecha discontinua" d="M 352.77 208.41 V 261.28" marker-end="url(#punta)"/>
+      <text id="t-run-orchestrator" class="rotulo-flecha"><tspan x="403.36" y="231.63" font-size="7.53">Run Orchestrator Script</tspan></text>
+    </g>
+    <!-- S3 → EC2 -->
+    <g id="flecha-s3-ec2">
+      <path class="flecha" d="M 249.89 298.57 H 320.49" marker-end="url(#punta)"/>
+    </g>
+    <!-- Metabase ↔ GOLD -->
+    <g id="flecha-metabase-gold">
+      <path class="flecha" d="M 587.37 484.08 L 656.57 406.59" marker-end="url(#punta)" marker-start="url(#punta)"/>
+    </g>
+    <!-- GOLD ↔ Bot AI SQL -->
+    <g id="flecha-gold-bot">
+      <path class="flecha" d="M 666.02 483.13 V 407.56" marker-end="url(#punta)" marker-start="url(#punta)"/>
+    </g>
+    <!-- Medallion: entrada a Load -->
+    <g id="flecha-paso-0-1">
+      <path class="flecha naranja" d="M 343.83 356.78 H 356.65" marker-end="url(#punta-naranja)"/>
+    </g>
+    <!-- Medallion: Load → Cleaning -->
+    <g id="flecha-paso-1-2">
+      <path class="flecha naranja" d="M 382.04 356.78 H 456.76" marker-end="url(#punta-naranja)"/>
+    </g>
+    <!-- Medallion: Cleaning → Transform -->
+    <g id="flecha-paso-2-3">
+      <path class="flecha naranja" d="M 484.11 356.78 H 558.96" marker-end="url(#punta-naranja)"/>
+    </g>
+    <!-- Medallion: Transform → GOLD -->
+    <g id="flecha-paso-3-gold">
+      <path class="flecha naranja" d="M 584.87 356.78 H 633.35" marker-end="url(#punta-naranja)"/>
+    </g>
+  </g>
+
+  <!-- ============================== NODOS ============================== -->
+  <g id="capa-nodos">
+    <g id="nodo-supabase">
+      <image id="icono-supabase" href="assets/supabase.png" x="61" y="15" width="55.38" height="56.88"/>
+      <text id="t-supabase" class="titulo-grande" fill="#085429">
+        <tspan x="89.91" y="86.7" font-size="11.88">Supabase · us-east-2</tspan>
+        <tspan x="88.34" y="102.97" font-size="11.83">OLTP DB</tspan>
+      </text>
+    </g>
+    <g id="nodo-aws">
+      <image id="icono-aws" href="assets/aws-logo.png" x="484" y="24.38" width="73.62" height="43.62"/>
+      <text id="t-aws" class="titulo-grande" fill="#542508">
+        <tspan x="520.3" y="86.96">AWS Cloud · us-east-2</tspan>
+        <tspan x="518.72" y="103.01" font-size="11.64">OLAP Model</tspan>
+      </text>
+    </g>
+    <g id="nodo-olist">
+      <text id="t-olist" class="titulo"><tspan x="90.22" y="135.25">OLIST Transactions</tspan></text>
+      <image id="icono-postgresql-oltp" href="assets/postgresql-db.png" x="73.12" y="143.38" width="29.88" height="36.12"/>
+      <text id="t-postgresql" class="rotulo"><tspan x="90.29" y="192.71">PostgreSQL</tspan></text>
+    </g>
+    <g id="nodo-lambda">
+      <text id="t-lambda-titulo" class="titulo"><tspan x="121.36" y="272.99">Extractor</tspan></text>
+      <image id="icono-lambda" href="assets/aws-lambda.png" x="100" y="279.62" width="39.5" height="38"/>
+      <text id="t-lambda" class="rotulo">
+        <tspan x="120.17" y="326.51" font-size="8.56">AWS</tspan>
+        <tspan x="120.19" y="338" font-size="8.55">Lambda</tspan>
+        <tspan x="118.92" y="349.42">(Python)</tspan>
+      </text>
+    </g>
+    <g id="nodo-eventbridge">
+      <image id="icono-eventbridge" href="assets/eventbridge.png" x="100" y="398" width="38.38" height="38.38"/>
+      <text id="t-eb" class="titulo">
+        <tspan x="120.19" y="446.8" font-size="9.56">EventBridge</tspan>
+        <tspan x="118.91" y="459.43">Scheduler</tspan>
+      </text>
+      <text id="t-eb-3" class="rotulo"><tspan x="118.93" y="470.15" font-size="8.59">(Daily)</tspan></text>
+    </g>
+    <g id="nodo-s3">
+      <text id="t-s3-titulo" class="titulo"><tspan x="229.78" y="273.05">Data Lake</tspan></text>
+      <image id="icono-s3" href="assets/amazon-s3.png" x="215" y="279.25" width="29.38" height="36.75"/>
+      <text id="t-s3" class="rotulo"><tspan x="229.83" y="324.4">Amazon S3</tspan></text>
+    </g>
+    <g id="nodo-ssm">
+      <text id="t-ssm-titulo" class="titulo"><tspan x="354" y="137.97">Trigger + Load</tspan></text>
+      <image id="icono-ssm" href="assets/aws-ssm.png" x="334.75" y="143.25" width="38.25" height="38.75"/>
+      <text id="t-ssm" class="rotulo">
+        <tspan x="355.23" y="191.4">AWS Systems</tspan>
+        <tspan x="353.98" y="202.74">Manager</tspan>
+      </text>
+    </g>
+    <g id="nodo-sns">
+      <text id="t-sns-titulo" class="titulo"><tspan x="582.74" y="143.9">Success / Error Message</tspan></text>
+      <image id="icono-sns" href="assets/amazon-sns.png" x="562.75" y="149.25" width="39.88" height="39.88"/>
+      <text id="t-sns" class="rotulo"><tspan x="584.46" y="198.51">Amazon SNS (Email)</tspan></text>
+    </g>
+    <g id="nodo-ec2">
+      <text id="t-ec2" class="titulo"><tspan x="505.75" y="269.21">EC2 - Docker Compose</tspan></text>
+    </g>
+    <g id="nodo-orchestrator">
+      <image id="icono-orchestrator" href="assets/script.png" x="336" y="271" width="29.75" height="40.38"/>
+      <circle class="paso" cx="334.39" cy="270.57" r="9.62" fill="#e45e00"/>
+      <text id="t-num-0" class="numero" fill="#ffffff"><tspan x="334.27" y="273.3" font-size="7.84">0</tspan></text>
+      <text id="t-orch" class="rotulo">
+        <tspan x="353.98" y="321.19" font-size="8.55">Orchestrator</tspan>
+        <tspan x="352.72" y="332.5">Script</tspan>
+      </text>
+    </g>
+    <g id="nodo-load">
+      <image id="icono-load" href="assets/script.png" x="371.88" y="362.5" width="29.88" height="40.5"/>
+      <circle class="paso" cx="370.28" cy="362.3" r="9.62" fill="#e45e00"/>
+      <text id="t-num-1" class="numero" fill="#ffffff"><tspan x="369.85" y="364.94" font-size="6.91">1</tspan></text>
+      <text id="t-load" class="rotulo">
+        <tspan x="388.22" y="413.92">Load</tspan>
+        <tspan x="386.95" y="425.21">Script</tspan>
+      </text>
+    </g>
+    <g id="nodo-bronze">
+      <image id="icono-bronze" href="assets/postgres-elefante.png" x="411" y="363" width="39" height="40" opacity="0.7"/>
+      <text id="t-bronze-1" class="capa-titulo contorno" fill="#df9567" stroke="#401900" stroke-width="1.93"><tspan x="436.11" y="389.13" font-size="8.56">BRONZE</tspan></text>
+      <text id="t-bronze-2" class="capa-subtitulo contorno" fill="#df9567" stroke="#401900" stroke-width="1.91"><tspan x="436.18" y="400.85" font-size="8.81">Data Base</tspan></text>
+    </g>
+    <g id="nodo-cleaning">
+      <image id="icono-cleaning" href="assets/script.png" x="472.75" y="364.25" width="29.75" height="40.62"/>
+      <circle class="paso" cx="471.1" cy="364.14" r="9.62" fill="#e45e00"/>
+      <text id="t-num-2" class="numero" fill="#ffffff"><tspan x="471.06" y="366.6" font-size="6.89">2</tspan></text>
+      <text id="t-cleaning" class="rotulo">
+        <tspan x="488.28" y="414.03" font-size="8.56">Cleaning</tspan>
+        <tspan x="487.05" y="425.21">Script</tspan>
+      </text>
+    </g>
+    <g id="nodo-silver">
+      <image id="icono-silver" href="assets/postgres-elefante.png" x="514" y="365" width="38.75" height="40" opacity="0.7"/>
+      <text id="t-silver-1" class="capa-titulo contorno" fill="#d8d5d5" stroke="#4d4444" stroke-width="1.95"><tspan x="536.88" y="389.27" font-size="8.5">SILVER</tspan></text>
+      <text id="t-silver-2" class="capa-subtitulo contorno" fill="#d8d5d5" stroke="#4d4444" stroke-width="1.9"><tspan x="536.95" y="400.98" font-size="8.81">Data Base</tspan></text>
+    </g>
+    <g id="nodo-transform">
+      <image id="icono-transform" href="assets/script.png" x="575.88" y="364.25" width="29.88" height="40.62"/>
+      <circle class="paso" cx="574.28" cy="364.14" r="9.62" fill="#e45e00"/>
+      <text id="t-num-3" class="numero" fill="#ffffff"><tspan x="574.23" y="366.82" font-size="7.5">3</tspan></text>
+      <text id="t-transform" class="rotulo">
+        <tspan x="589.2" y="413.87">Transform</tspan>
+        <tspan x="587.9" y="425.21">Script</tspan>
+      </text>
+    </g>
+    <g id="nodo-gold">
+      <image id="icono-gold" href="assets/postgres-elefante-gold.png" x="646.38" y="363.38" width="38.62" height="40.5" opacity="0.7"/>
+      <circle class="paso" cx="653.29" cy="362.78" r="9.62" fill="#e45e00"/>
+      <path id="gold-check" fill="#ffffff" d="M 657.070312 359.402344 L 656.171875 358.503906 L 652.148438 362.53125 L 653.046875 363.429688 Z M 659.765625 358.503906 L 653.042969 365.222656 L 650.394531 362.578125 L 649.496094 363.476562 L 653.042969 367.019531 L 660.664062 359.402344 Z M 645.90625 363.476562 L 649.453125 367.019531 L 650.351562 366.121094 L 646.804688 362.578125 Z M 645.90625 363.476562"/>
+      <text id="t-gold-1" class="capa-titulo contorno" fill="#cdc745" stroke="#6b6609" stroke-width="1.76"><tspan x="668.43" y="387.42" font-size="8.68">GOLD</tspan></text>
+      <text id="t-gold-2" class="capa-subtitulo contorno" fill="#cdc745" stroke="#6b6609" stroke-width="1.9"><tspan x="669.39" y="399.15" font-size="8.81">Data Base</tspan></text>
+    </g>
+    <g id="nodo-metabase">
+      <text id="t-metabase-titulo" class="titulo"><tspan x="562.7" y="498.31">BI Dashboards</tspan></text>
+      <image id="icono-metabase" href="assets/metabase.png" x="543" y="505.5" width="37.88" height="30.62"/>
+      <text id="t-metabase" class="rotulo"><tspan x="563.42" y="549.13">Metabase</tspan></text>
+    </g>
+    <g id="nodo-bedrock">
+      <text id="t-bedrock-titulo" class="titulo"><tspan x="664.16" y="497.7">Bot AI SQL</tspan></text>
+      <image id="icono-bedrock" href="assets/amazon-bedrock.png" x="645" y="501.12" width="38.62" height="38.88"/>
+      <text id="t-bedrock" class="rotulo"><tspan x="668.4" y="550.85">Amazon Bedrock</tspan></text>
+    </g>
+  </g>
+</svg>
