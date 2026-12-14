@@ -3,7 +3,8 @@
 # El login del portal (/portal/*) lo maneja Streamlit con cookie de sesión persistente.
 # Metabase mantiene su propio login para edición del equipo.
 #   /           -> redirige a /portal/
-#   /portal/*   -> app Streamlit (login + pestañas Dashboards y Asistente IA)
+#   /portal/*   -> app Streamlit producción (rama main)
+#   /QA/*       -> app Streamlit QA (rama develop)
 #   resto       -> Metabase (enlaces públicos embebidos y edición del equipo con su usuario)
 # Redirección limpia desde la IP elástica vieja (HTTP) al dominio HTTPS oficial,
 # evitando que el navegador muestre error de certificado al entrar por http://3.22.49.73/
@@ -15,6 +16,11 @@ http://3.22.49.73 {
 	encode gzip
 
 	redir / /portal/ 302
+	redir /QA /QA/ 302
+
+	handle /QA* {
+		reverse_proxy asistente-ia-qa:8501
+	}
 
 	handle /portal* {
 		reverse_proxy asistente-ia:8501
