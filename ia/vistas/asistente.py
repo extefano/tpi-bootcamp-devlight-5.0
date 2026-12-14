@@ -7,6 +7,7 @@ import streamlit as st
 
 from nucleo.agente import Resultado, obtener_cache, registrar, responder
 from nucleo.config import cargar
+from nucleo.estilos import colores_para_series
 from nucleo.limites import Limitador
 from nucleo.llm import ClienteLLM
 
@@ -78,14 +79,18 @@ def _mostrar(res: Resultado) -> None:
         return
 
     st.markdown(res.respuesta)
-    meta = [":material/verified_user: Consulta de solo lectura validada", f"{len(res.filas)} fila(s)", f"{res.segundos:.1f} s"]
+    pills = [
+        '<span class="olist-pill olist-pill--ok">✓ Consulta de solo lectura validada</span>',
+        f'<span class="olist-pill olist-pill--neutral">{len(res.filas)} fila(s)</span>',
+        f'<span class="olist-pill olist-pill--neutral">{res.segundos:.1f} s</span>',
+    ]
     if res.desde_cache:
-        meta.append(":material/bolt: desde caché")
+        pills.append('<span class="olist-pill olist-pill--ia">⚡ desde caché</span>')
     if res.truncado:
-        meta.append("resultado recortado")
+        pills.append('<span class="olist-pill olist-pill--warn">resultado recortado</span>')
     if not res.respuesta_validada:
-        meta.append("texto resumido automáticamente")
-    st.caption(" · ".join(meta))
+        pills.append('<span class="olist-pill olist-pill--warn">texto resumido automáticamente</span>')
+    st.markdown(f'<div class="olist-meta-row">{"".join(pills)}</div>', unsafe_allow_html=True)
     if res.supuestos:
         st.caption("**Supuestos:** " + " · ".join(res.supuestos))
 
@@ -93,10 +98,11 @@ def _mostrar(res: Resultado) -> None:
     if res.grafico and not df.empty:
         datos = _datos_grafico(df, res.grafico)
         if datos is not None:
+            colores = colores_para_series(len(datos.columns))
             if res.grafico["tipo"] == "lineas":
-                st.line_chart(datos, height=320)
+                st.line_chart(datos, height=320, color=colores)
             else:
-                st.bar_chart(datos, height=320, horizontal=len(datos) > 8)
+                st.bar_chart(datos, height=320, horizontal=len(datos) > 8, color=colores)
     st.dataframe(df, hide_index=True, use_container_width=True)
     with st.expander("Ver SQL ejecutado"):
         st.code(res.sql or "", language="sql")
@@ -104,12 +110,18 @@ def _mostrar(res: Resultado) -> None:
             st.caption(f"La IA corrigió la consulta {len(res.errores_intermedios)} vez/veces antes de ejecutarla.")
 
 
-cab_izq, cab_der = st.columns([4, 1], vertical_alignment="center")
+cab_izq, cab_der = st.columns([3.5, 1.3], vertical_alignment="center")
 with cab_izq:
-    st.subheader("Asistente de datos")
-    st.caption(
-        "Preguntá en lenguaje natural sobre las ventas de Olist (2016–2018). "
-        "Responde consultando el modelo **gold** en modo solo lectura y muestra siempre el SQL."
+    st.markdown(
+        """
+        <div class="olist-kicker olist-kicker--ia">Asistente IA · Amazon Bedrock</div>
+        <h2 class="olist-section-title">Asistente de datos</h2>
+        <p class="olist-section-sub">
+            Preguntá en lenguaje natural sobre las ventas de Olist (2016–2018).
+            Responde consultando el modelo <strong>gold</strong> en modo solo lectura y muestra siempre el SQL.
+        </p>
+        """,
+        unsafe_allow_html=True,
     )
 with cab_der:
     if st.button("Volver a Dashboards", icon=":material/dashboard:", use_container_width=True):
@@ -118,8 +130,10 @@ with cab_der:
         st.session_state["chat"] = []
         st.rerun()
 
+st.markdown('<div class="olist-divider olist-divider--ia"></div>', unsafe_allow_html=True)
+
 if not st.session_state["chat"]:
-    st.markdown("**Probá con alguna de estas preguntas:**")
+    st.markdown('<p class="olist-sugeridas-titulo">Probá con alguna de estas preguntas</p>', unsafe_allow_html=True)
     cols = st.columns(2)
     for i, s in enumerate(SUGERIDAS):
         if cols[i % 2].button(s, key=f"sug_{i}", use_container_width=True):
