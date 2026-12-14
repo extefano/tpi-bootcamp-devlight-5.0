@@ -326,6 +326,30 @@ def construir_css(modo: str = "app") -> str:
         box-shadow: 0 8px 26px rgba(42, 26, 18, 0.06);
     }}
 
+    /* Aviso de girar el celular (issue #39): solo en celular en vertical */
+    .olist-aviso-girar {{
+        display: none;
+        background-color: var(--olist-primary-tint);
+        border: 1px solid var(--olist-border);
+        border-left: 4px solid var(--olist-primary);
+        border-radius: 10px;
+        padding: 0.6rem 0.8rem;
+        margin-bottom: 0.6rem;
+        font-size: 0.85rem;
+        color: var(--olist-text, #2A1A12);
+    }}
+
+    .olist-aviso-girar a {{
+        display: inline-block;
+        margin-top: 0.3rem;
+        color: var(--olist-primary-dark);
+        font-weight: 600;
+    }}
+
+    @media (max-width: 700px) and (orientation: portrait) {{
+        .olist-aviso-girar {{ display: block; }}
+    }}
+
     /* Encabezados editoriales de sección (kicker + título) */
     .olist-kicker {{
         display: inline-flex;

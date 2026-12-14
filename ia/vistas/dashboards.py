@@ -5,6 +5,7 @@ import streamlit.components.v1 as components
 
 from nucleo.config import cargar
 from nucleo.db import tableros_publicos
+from nucleo.tablero_movil import ALTO_TABLERO_PX, aviso_girar_html, script_escalado
 
 cfg = cargar()
 
@@ -58,4 +59,7 @@ with der:
         st.session_state["pregunta_sugerida"] = f"Sobre el tablero «{tablero['nombre']}»: "
         st.switch_page("vistas/asistente.py")
 
-components.iframe(f"/public/dashboard/{tablero['uuid']}#bordered=false&titled=true", height=1500, scrolling=True)
+url_tablero = f"/public/dashboard/{tablero['uuid']}"
+st.markdown(aviso_girar_html(url_tablero), unsafe_allow_html=True)
+components.iframe(f"{url_tablero}#bordered=false&titled=true", height=ALTO_TABLERO_PX, scrolling=True)
+components.html(script_escalado(), height=0, width=0)
