@@ -1,57 +1,132 @@
-"""Tests de identidad visual, paleta y recursos gráficos del portal."""
+"""Tests exhaustivos de identidad visual, sincronización con config.toml y recursos gráficos."""
 
+from __future__ import annotations
+
+import base64
+import re
+import tomllib
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import pytest
+
+from nucleo import estilos
 from nucleo.estilos import (
+    ASSETS_DIR,
     COLORES_GRAFICO,
     PALETA,
+    aplicar_tema,
     cargar_logo_data_uri,
     colores_para_series,
     construir_css,
 )
 
-
-def test_paleta_contiene_tokens_principales_del_ppt():
-    assert PALETA["canvas"] == "#FBF6F1"
-    assert PALETA["superficie"] == "#FFFFFF"
-    assert PALETA["borde"] == "#E6CAB1"
-    assert PALETA["texto_principal"] == "#2A1A12"
-    assert PALETA["primario"] == "#ED5700"
-    assert PALETA["ia"] == "#8E448F"
-    assert PALETA["exito"] == "#156441"
-    assert PALETA["error"] == "#9E2A2B"
+HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+CONFIG_TOML = Path(__file__).resolve().parent.parent / ".streamlit" / "config.toml"
 
 
-def test_colores_para_series_devuelve_longitud_exacta():
-    assert colores_para_series(0) == [COLORES_GRAFICO[0]]
-    assert colores_para_series(1) == [COLORES_GRAFICO[0]]
-    assert colores_para_series(3) == list(COLORES_GRAFICO[:3])
-
-    muchos = colores_para_series(len(COLORES_GRAFICO) + 2)
-    assert len(muchos) == len(COLORES_GRAFICO) + 2
-    assert muchos[0] == COLORES_GRAFICO[0]
-    assert muchos[len(COLORES_GRAFICO)] == COLORES_GRAFICO[0]
-
-
-def test_cargar_logos_assets_devlights_y_aws():
-    devlights = cargar_logo_data_uri("devlights.png")
-    aws = cargar_logo_data_uri("aws.png")
-    inexistente = cargar_logo_data_uri("no_existe.png")
-
-    assert devlights is not None and devlights.startswith("data:image/png;base64,")
-    assert aws is not None and aws.startswith("data:image/png;base64,")
-    assert inexistente is None
+def test_todos_los_colores_de_paleta_y_graficos_son_hex_validos():
+    assert len(PALETA) >= 15
+    for clave, valor in PALETA.items():
+        assert HEX_RE.match(valor), f"Token inválido {clave}={valor!r}"
+    assert len(COLORES_GRAFICO) >= 4
+    assert len(set(COLORES_GRAFICO)) == len(COLORES_GRAFICO), "Colores de gráfico duplicados"
+    for c in COLORES_GRAFICO:
+        assert HEX_RE.match(c), f"Color de gráfico inválido: {c!r}"
 
 
-def test_construir_css_incluye_poppins_colores_y_arcos_por_modo():
-    css_app = construir_css("app")
+def test_config_toml_valido_y_sincronizado_con_paleta():
+    datos = tomllib.loads(CONFIG_TOML.read_text(encoding="utf-8"))
+    tema = datos["theme"]
+    sidebar = tema["sidebar"]
+
+    assert tema["base"] == "light"
+    assert tema["primaryColor"].upper() == PALETA["primario"]
+    assert tema["backgroundColor"].upper() == PALETA["canvas"]
+    assert tema["secondaryBackgroundColor"].upper() == PALETA["superficie_suave"]
+    assert tema["textColor"].upper() == PALETA["texto_principal"]
+    assert tema["linkColor"].upper() == PALETA["primario_oscuro"]
+    assert tema["borderColor"].upper() == PALETA["borde"]
+    assert "Poppins" in tema["font"]
+    assert "Poppins" in tema["headingFont"]
+
+    assert sidebar["backgroundColor"].upper() == PALETA["superficie_suave"]
+    assert sidebar["secondaryBackgroundColor"].upper() == PALETA["superficie"]
+    assert sidebar["borderColor"].upper() == PALETA["borde"]
+    assert sidebar["textColor"].upper() == PALETA["texto_principal"]
+
+
+@pytest.mark.parametrize(
+    ("cantidad", "esperado"),
+    [
+        (-5, [COLORES_GRAFICO[0]]),
+        (0, [COLORES_GRAFICO[0]]),
+        (1, [COLORES_GRAFICO[0]]),
+        (2, list(COLORES_GRAFICO[:2])),
+        (len(COLORES_GRAFICO), list(COLORES_GRAFICO)),
+        (len(COLORES_GRAFICO) + 2, [*COLORES_GRAFICO, COLORES_GRAFICO[0], COLORES_GRAFICO[1]]),
+    ],
+)
+def test_colores_para_series_casos_borde_y_ciclo(cantidad, esperado):
+    resultado = colores_para_series(cantidad)
+    assert isinstance(resultado, list)
+    assert resultado == esperado
+
+
+@pytest.mark.parametrize("nombre", ["devlights.png", "aws.png"])
+def test_cargar_logo_decodifica_png_real(nombre):
+    uri = cargar_logo_data_uri(nombre)
+    assert uri is not None
+    prefijo = "data:image/png;base64,"
+    assert uri.startswith(prefijo)
+    crudo = base64.b64decode(uri[len(prefijo) :])
+    assert crudo.startswith(PNG_MAGIC), f"{nombre} no tiene firma binaria PNG válida"
+    assert crudo == (ASSETS_DIR / nombre).read_bytes()
+
+
+@pytest.mark.parametrize(
+    "entrada",
+    ["", "no_existe.png", ".", "..", "../app.py", "../.streamlit/config.toml", "sub/devlights.png", "..\\app.py"],
+)
+def test_cargar_logo_rechaza_rutas_invalidas_y_traversal(entrada):
+    assert cargar_logo_data_uri(entrada) is None
+
+
+@pytest.mark.parametrize("modo", ["app", "login", "desconocido"])
+def test_construir_css_estructura_valida_y_llaves_balanceadas(modo):
+    css = construir_css(modo)
+    assert css.strip().startswith("<style>")
+    assert css.strip().endswith("</style>")
+    # Verifica balance de llaves para evitar f-strings rotos que invaliden la hoja CSS
+    assert css.count("{") == css.count("}")
+    assert css.count("{") > 20
+    assert "Poppins" in css
+    assert "data:image/svg+xml," in css
+    for token_clave in ("canvas", "superficie", "borde", "primario", "ia", "exito", "error"):
+        assert PALETA[token_clave] in css
+
+
+def test_construir_css_diferencia_encabezado_y_arcos_entre_login_y_app():
     css_login = construir_css("login")
+    css_app = construir_css("app")
 
-    for css in (css_app, css_login):
-        assert "Poppins" in css
-        assert "#FBF6F1" in css
-        assert "#ED5700" in css
-        assert "#8E448F" in css
-        assert "#156441" in css
-        assert "data:image/svg+xml," in css
-
+    assert "background: transparent !important;" in css_login
+    assert "border-bottom: none !important;" in css_login
     assert "background-position: right center;" in css_login
+
+    assert "background: rgba(251, 246, 241, 0.90) !important;" in css_app
     assert "background-position: top right;" in css_app
+    assert "background: transparent !important;" not in css_app
+
+
+def test_aplicar_tema_inyecta_css_con_unsafe_allow_html(monkeypatch):
+    mock_md = MagicMock()
+    monkeypatch.setattr(estilos.st, "markdown", mock_md)
+
+    aplicar_tema("login")
+
+    mock_md.assert_called_once()
+    args, kwargs = mock_md.call_args
+    assert args[0] == construir_css("login")
+    assert kwargs == {"unsafe_allow_html": True}

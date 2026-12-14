@@ -80,9 +80,12 @@ def _svg_data_uri(svg: str) -> str:
 
 @lru_cache(maxsize=8)
 def cargar_logo_data_uri(nombre_archivo: str) -> str | None:
-    """Devuelve un data URI base64 para un PNG en ia/assets/, o None si no existe."""
-    ruta = ASSETS_DIR / nombre_archivo
-    if not ruta.is_file():
+    """Devuelve un data URI base64 para un PNG en ia/assets/, o None si no existe o es inválido."""
+    if not nombre_archivo or "/" in nombre_archivo or "\\" in nombre_archivo:
+        return None
+    base = ASSETS_DIR.resolve()
+    ruta = (base / nombre_archivo).resolve()
+    if ruta.parent != base or ruta.suffix.lower() != ".png" or not ruta.is_file():
         return None
     codificado = base64.b64encode(ruta.read_bytes()).decode("ascii")
     return f"data:image/png;base64,{codificado}"
