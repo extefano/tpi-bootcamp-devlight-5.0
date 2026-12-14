@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 300" width="1024" height="400" font-family="Poppins, sans-serif">
+  <!-- Lámina de despliegue (CI/CD) — mismo estilo que diagrama.svg -->
+  <defs>
+    <style>
+      @font-face { font-family: 'Poppins'; font-weight: 400; font-style: normal; src: url('assets/fonts/Poppins-Regular.ttf') format('truetype'); }
+      @font-face { font-family: 'Poppins'; font-weight: 400; font-style: italic; src: url('assets/fonts/Poppins-Italic.ttf') format('truetype'); }
+      @font-face { font-family: 'Poppins'; font-weight: 500; font-style: italic; src: url('assets/fonts/Poppins-MediumItalic.ttf') format('truetype'); }
+      @font-face { font-family: 'Poppins'; font-weight: 600; font-style: italic; src: url('assets/fonts/Poppins-SemiBoldItalic.ttf') format('truetype'); }
+      @font-face { font-family: 'Poppins'; font-weight: 800; font-style: italic; src: url('assets/fonts/Poppins-ExtraBoldItalic.ttf') format('truetype'); }
+      text { text-anchor: middle; }
+      .titulo-grande { font-weight: 400; font-style: normal; font-size: 11.72px; }
+      .titulo { font-weight: 400; font-style: normal; font-size: 9.52px; }
+      .rotulo { font-weight: 400; font-style: italic; font-size: 8.51px; }
+      .rotulo-flecha { font-weight: 400; font-style: italic; font-size: 7.5px; }
+      .numero { font-weight: 500; font-style: italic; font-size: 7.0px; }
+      .capa-titulo { font-weight: 800; font-style: italic; font-size: 8.63px; }
+      .capa-subtitulo { font-weight: 600; font-style: italic; font-size: 8.76px; }
+      .flecha { fill: none; stroke: #000000; stroke-width: 1.5; opacity: 0.6; }
+      .flecha.naranja { stroke: #ed5700; opacity: 1; }
+      .flecha.discontinua { stroke-dasharray: 4.5 1.5; }
+      .caja { fill: none; stroke: #000000; stroke-width: 1.5; opacity: 0.7; }
+      .contorno { paint-order: stroke; stroke-linejoin: round; }
+    </style>
+    <!-- Puntas de flecha (mismo tamaño que Canva: 3 x 4.5, contorno redondeado) -->
+    <marker id="punta" markerUnits="userSpaceOnUse" viewBox="-2 -4 8 8" markerWidth="8" markerHeight="8" refX="0" refY="0" orient="auto-start-reverse" overflow="visible">
+      <path d="M 0 -2.25 L 3 0 L 0 2.25 Z" fill="#000000" stroke="#000000" stroke-width="1.5" stroke-linejoin="round"/>
+    </marker>
+    <marker id="punta-naranja" markerUnits="userSpaceOnUse" viewBox="-2 -4 8 8" markerWidth="8" markerHeight="8" refX="0" refY="0" orient="auto-start-reverse" overflow="visible">
+      <path d="M 0 -2.25 L 3 0 L 0 2.25 Z" fill="#ed5700" stroke="#ed5700" stroke-width="1.5" stroke-linejoin="round"/>
+    </marker>
+    <clipPath id="lienzo"><rect x="0" y="0" width="768" height="300"/></clipPath>
+  </defs>
+
+  <!-- ============================== FONDO ============================== -->
+  <g id="capa-fondo" clip-path="url(#lienzo)">
+    <rect id="fondo-arena" x="0" y="0" width="768" height="300" fill="#c9996d"/>
+    <path id="fondo-ocre" fill="#e1a16a" d="M 680 -10 C 645 90 595 200 535 310 L -50 310 L -50 -10 Z"/>
+    <path id="fondo-salmon" fill="#ffad87" d="M 530 -10 C 508 90 478 200 440 310 L -50 310 L -50 -10 Z"/>
+    <path id="fondo-rosa" fill="#ffe5de" d="M 386 -10 C 376 90 359 200 336 310 L -50 310 L -50 -10 Z"/>
+    <path id="frontera-github-aws" d="M 374 -10 C 364 90 347 200 324 310" fill="none" stroke="#3a3a3a" stroke-width="2.25" stroke-dasharray="2.25 2.25"/>
+  </g>
+
+  <!-- ============================== CONTENEDORES ============================== -->
+  <g id="capa-contenedores">
+    <g id="caja-ec2">
+      <rect x="506" y="104" width="222" height="150" rx="11.25" fill="#e6cab1"/>
+      <rect x="506.75" y="104.75" width="220.5" height="148.5" rx="10.5" fill="none" stroke="#4d4444" stroke-width="1.5"/>
+    </g>
+  </g>
+
+  <!-- ============================== FLECHAS ============================== -->
+  <g id="capa-flechas">
+    <!-- Equipo → GitHub -->
+    <g id="flecha-dev-github">
+      <path class="flecha" d="M 92 170.5 H 140" marker-end="url(#punta)"/>
+      <text class="rotulo-flecha"><tspan x="118" y="165">Push</tspan></text>
+    </g>
+    <!-- GitHub → Actions -->
+    <g id="flecha-github-actions">
+      <path class="flecha" d="M 197 170.5 H 245" marker-end="url(#punta)"/>
+      <text class="rotulo-flecha"><tspan x="223" y="165">Trigger</tspan></text>
+    </g>
+    <!-- Actions → Systems Manager -->
+    <g id="flecha-actions-ssm">
+      <path class="flecha discontinua" d="M 305 170.5 H 405" marker-end="url(#punta)"/>
+      <text class="rotulo-flecha"><tspan x="382" y="165">Deploy</tspan></text>
+    </g>
+    <!-- Systems Manager → EC2 -->
+    <g id="flecha-ssm-ec2">
+      <path class="flecha discontinua" d="M 456 170.5 H 497" marker-end="url(#punta)"/>
+      <text class="rotulo-flecha"><tspan x="477" y="165">Restart</tspan></text>
+    </g>
+  </g>
+
+  <!-- ============================== NODOS ============================== -->
+  <g id="capa-nodos">
+    <g id="nodo-github-titulo">
+      <image href="assets/github.png" x="40" y="18" width="40" height="40"/>
+      <text class="titulo-grande" fill="#1c1c1c" style="text-anchor:start"><tspan x="90" y="35">GitHub</tspan><tspan x="90" y="51">CI/CD</tspan></text>
+    </g>
+    <g id="nodo-aws-titulo">
+      <image href="assets/aws-logo.png" x="589" y="14" width="56" height="33"/>
+      <text class="titulo-grande" fill="#542508"><tspan x="617" y="64">AWS Cloud · us-east-2</tspan></text>
+    </g>
+    <g id="nodo-dev">
+      <text class="titulo"><tspan x="66" y="147.5">Team</tspan></text>
+      <image href="assets/developer.png" x="46.69" y="151.2" width="38.62" height="38.62"/>
+      <text class="rotulo"><tspan x="66" y="200.5">Git</tspan></text>
+    </g>
+    <g id="nodo-github">
+      <text class="titulo"><tspan x="171" y="147.5">Repository</tspan></text>
+      <image href="assets/github.png" x="151.69" y="151.2" width="38.62" height="38.62"/>
+      <text class="rotulo"><tspan x="171" y="200.5">GitHub</tspan></text>
+    </g>
+    <g id="nodo-actions">
+      <text class="titulo"><tspan x="275" y="147.5">Tests + Deploy</tspan></text>
+      <image href="assets/github-actions.png" x="255.69" y="151.2" width="38.62" height="38.62"/>
+      <text class="rotulo"><tspan x="275" y="200.5">GitHub Actions</tspan></text>
+    </g>
+    <g id="nodo-ssm">
+      <text class="titulo"><tspan x="431" y="147.5">Remote Deploy</tspan></text>
+      <image href="assets/aws-ssm.png" x="411.69" y="151.2" width="38.62" height="38.62"/>
+      <text class="rotulo"><tspan x="431" y="200.5">AWS Systems</tspan><tspan x="431" y="210.7">Manager</tspan></text>
+    </g>
+    <g id="nodo-ec2">
+      <text class="titulo"><tspan x="617" y="121">EC2 - Docker Compose</tspan></text>
+      <g id="srv-caddy"><image href="assets/caddy.png" x="527" y="140" width="28" height="28"/><text class="rotulo-flecha"><tspan x="541" y="179">Caddy</tspan></text></g>
+      <g id="srv-portal"><image href="assets/streamlit.png" x="580" y="140" width="28" height="28"/><text class="rotulo-flecha"><tspan x="594" y="179">Portal</tspan></text></g>
+      <g id="srv-metabase"><image href="assets/metabase.png" x="629" y="140" width="28" height="28"/><text class="rotulo-flecha"><tspan x="643" y="179">Metabase</tspan></text></g>
+      <g id="srv-dw"><image href="assets/postgres-elefante.png" x="680" y="140" width="28" height="28"/><text class="rotulo-flecha"><tspan x="694" y="179">PostgreSQL</tspan></text></g>
+      <text class="rotulo"><tspan x="617" y="232">rebuild &amp; restart containers</tspan></text>
+    </g>
+  </g>
+</svg>
