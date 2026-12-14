@@ -65,6 +65,10 @@ Documentación detallada del modelo y análisis exploratorio:
 - [olist/README.md](olist/README.md) · [olist/EDA_OLIST.md](olist/EDA_OLIST.md) · [olist/ANALITICA_Y_CONSULTAS_OLAP.md](olist/ANALITICA_Y_CONSULTAS_OLAP.md)
 
 ---
+## Análisis, storytelling y exploraciones
+- Storytelling y análisis (Olist)
+- olist/storytelling.md: guion de 5 a 7 minutos en tres actos (freno del crecimiento, recompra, operación y entregas), con las consultas de sus 9 gráficos sobre gold en olist/storytelling_graficos.sql.
+- olist/analisis_exploratorio.md: tablas, relaciones y cuidados de calidad del origen (fan-out entre ítems, pagos y reseñas; customer_id vs. customer_unique_id).
 
 ## Dashboard y Asistente IA
 
