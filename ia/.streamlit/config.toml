@@ -15,4 +15,24 @@ showErrorDetails = false
 
 [theme]
 base = "light"
-primaryColor = "#7172ad"
+primaryColor = "#ED5700"
+backgroundColor = "#FBF6F1"
+secondaryBackgroundColor = "#F4E7DA"
+textColor = "#2A1A12"
+linkColor = "#B84200"
+borderColor = "#E6CAB1"
+dataframeBorderColor = "#E6CAB1"
+codeBackgroundColor = "#F4E7DA"
+font = "Poppins, sans-serif"
+headingFont = "Poppins, sans-serif"
+baseRadius = "0.75rem"
+buttonRadius = "0.625rem"
+showWidgetBorder = true
+showSidebarBorder = true
+
+[theme.sidebar]
+backgroundColor = "#F4E7DA"
+secondaryBackgroundColor = "#FFFFFF"
+borderColor = "#E6CAB1"
+textColor = "#2A1A12"
+

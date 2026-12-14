@@ -6,6 +6,7 @@ Se sirve detrás de Caddy en /portal/ con login integrado en Streamlit y cookie 
 import streamlit as st
 
 from nucleo.auth import exigir_login, render_sidebar_sesion
+from nucleo.estilos import aplicar_tema
 
 st.set_page_config(
     page_title="Olist Analytics",
@@ -15,6 +16,7 @@ st.set_page_config(
 )
 
 exigir_login()
+aplicar_tema("app")
 render_sidebar_sesion()
 
 paginas = [
