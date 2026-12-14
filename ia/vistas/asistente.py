@@ -7,7 +7,7 @@ import streamlit as st
 
 from nucleo.agente import Resultado, obtener_cache, registrar, responder
 from nucleo.config import cargar
-from nucleo.estilos import colores_para_series
+from nucleo.estilos import colores_para_series, html_pensando_ia
 from nucleo.limites import Limitador
 from nucleo.llm import ClienteLLM
 
@@ -162,11 +162,15 @@ if pregunta:
         if not ok:
             st.warning(motivo)
         else:
-            with st.spinner("Pensando la consulta, validándola y consultando los datos…"):
-                try:
-                    res = responder(pregunta, st.session_state["chat"], cfg, _llm())
-                except Exception as exc:  # errores de red/Bedrock
-                    res = Resultado(tipo="error", pregunta=pregunta, respuesta=f"El servicio de IA no respondió: {exc}")
+            etapas = ("Recuperando respuesta validada desde caché…",) if en_cache else None
+            estado = st.empty()
+            estado.markdown(html_pensando_ia(etapas), unsafe_allow_html=True)
+            try:
+                res = responder(pregunta, st.session_state["chat"], cfg, _llm())
+            except Exception as exc:  # errores de red/Bedrock
+                res = Resultado(tipo="error", pregunta=pregunta, respuesta=f"El servicio de IA no respondió: {exc}")
+            finally:
+                estado.empty()
             registrar(res, cfg)
             st.session_state["chat"].append(res)
             st.rerun()
