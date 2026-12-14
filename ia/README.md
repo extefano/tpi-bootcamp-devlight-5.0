@@ -1,7 +1,7 @@
 # Portal Olist Analytics + Asistente IA de datos (issue #12)
 
-App Streamlit servida en `http://<IP>/portal/` detrás de Caddy, con **pantalla de login propia en Streamlit**
-y sesión persistente en el navegador (cookie firmada con HMAC-SHA256).
+App Streamlit 1.46 (Python 3.12) servida en **https://dashboard-g10-olist.dev.ar/portal/** detrás de Caddy (HTTPS con certificado automático),
+con **pantalla de login propia en Streamlit** y sesión persistente en el navegador (cookie firmada con HMAC-SHA256).
 Tiene dos pestañas: **Dashboards** (tableros de Metabase con enlace público, embebidos) y
 **Asistente IA** (preguntas en lenguaje natural → SQL de solo lectura sobre `gold`).
 
@@ -31,7 +31,11 @@ Capas de defensa (de la más fuerte a la más débil):
 | Redacción anclada | Si la IA menciona un número que no está en la tabla, se descarta el texto | `nucleo/redaccion.py` |
 | Límite de uso | Preguntas/minuto por sesión y tope diario | `nucleo/limites.py` |
 
-Repreguntas: se recuerdan las últimas 3 consultas de la sesión.
+Repreguntas: se recuerdan las últimas 3 consultas de la sesión. Las preguntas repetidas se responden desde una caché en memoria,
+sin volver a llamar al modelo.
+
+**Observabilidad:** cada invocación a Bedrock queda registrada en Amazon CloudWatch (`/aws/bedrock/olist-asistente-ia`), con una alarma
+si el servicio empieza a limitar pedidos (*throttling*), y la app guarda su bitácora de preguntas en `ia-logs/consultas.jsonl`.
 
 ## Operación
 

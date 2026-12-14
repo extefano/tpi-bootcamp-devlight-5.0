@@ -4,7 +4,7 @@ Este documento resume el estado actual del repositorio, las decisiones tomadas y
 
 ---
 
-## 1. Proyecto en Supabase (Plan Free — límite 500 MB)
+## 1. Proyecto en Supabase (PostgreSQL 17, Plan Free — límite 500 MB)
 
 | Propuesta | `project_ref` | URL del proyecto | Esquema(s) | Estado | Tamaño en BD |
 |---|---|---|---|---|---|
@@ -36,7 +36,7 @@ Este documento resume el estado actual del repositorio, las decisiones tomadas y
 
 1. **Variables de entorno (`.env`):**
    - Copiar [`.env.example`](.env.example) a `.env` (ignorado por Git) y completar `<PASSWORD>`.
-   - Usar **`OLIST_DSN`** (Session Pooler, puerto `5432`) para scripts Python, `psql`, DBeaver y **Metabase**.
+   - Usar **`OLIST_DSN`** (Session Pooler, puerto `5432`) para scripts Python, `psql` y DBeaver.
    - Usar **`OLIST_TRANSACTION_DSN`** (Transaction Pooler, puerto `6543`) para aplicaciones o conexiones cortas concurrentes.
 
 2. **MCP de Supabase para agentes (Antigravity / Claude Code / Cursor / Codex):**
@@ -60,5 +60,8 @@ Este documento resume el estado actual del repositorio, las decisiones tomadas y
 
 ---
 
-## 4. Próximos pasos del proyecto
-- Diseñar y materializar el modelo OLAP (esquema estrella / vistas materializadas) en español y conectar **Metabase** al Session Pooler (`5432`, `sslmode=require`).
+## 4. Estado actual del proyecto
+- **Pipeline Medallion en producción:** AWS Lambda (Python 3.14) extrae las 9 tablas de `ecommerce` a S3; `scripts/orchestrator.py` corre en la EC2 vía AWS SSM y carga `bronze` → `silver` → `gold` en el Data Warehouse PostgreSQL 16 (Docker), con cuadratura de totales y aviso por Amazon SNS. EventBridge programa la ejecución diaria, que también puede lanzarse a demanda.
+- **Modelo `gold`:** constelación de 2 tablas de hechos y 6 dimensiones (9 relaciones 1:N) + 4 vistas analíticas. Ver [olist/EDA_OLIST.md](olist/EDA_OLIST.md) y [olist/ANALITICA_Y_CONSULTAS_OLAP.md](olist/ANALITICA_Y_CONSULTAS_OLAP.md).
+- **BI y portal:** Metabase lee `gold` desde el Data Warehouse (no desde Supabase). El portal Streamlit con asistente IA (Amazon Bedrock, Nova 2 Lite) se publica en https://dashboard-g10-olist.dev.ar detrás de Caddy (HTTPS).
+- **Operación:** CI/CD con GitHub Actions (pytest + deploy por OIDC y SSM), monitoreo con Amazon CloudWatch y diagrama de arquitectura en [docs/arquitectura](docs/arquitectura/README.md).

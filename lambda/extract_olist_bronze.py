@@ -1,6 +1,6 @@
 """Extracción Capa Bronze: Supabase OLTP -> AWS S3 (.csv.gz + manifest.json).
 
-Diseñado para ejecutarse tanto en AWS Lambda (Python 3.12, fuera de VPC) como
+Diseñado para ejecutarse tanto en AWS Lambda (Python 3.14 en producción; compatible con 3.12, fuera de VPC) como
 localmente vía CLI para pruebas sin necesidad de credenciales AWS.
 
 Variables de entorno (Lambda / CLI):

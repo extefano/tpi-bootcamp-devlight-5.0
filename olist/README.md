@@ -36,7 +36,8 @@ python olist\load_olist_supabase.py --dsn "postgresql://postgres.fmngvbdeynepypt
 
 También podés definir la variable de entorno `OLIST_DSN` en lugar de pasar `--dsn`.
 
-## Conexión desde Metabase / SQL
+## Conexión a la base
 
-- En Metabase, conectar usando los datos del **Session Pooler** de Supabase (`port 5432`, `sslmode=require`).
-- Referenciar las tablas con su esquema (`ecommerce.pedidos`, `ecommerce.items_pedido`, etc.) o incluir `ecommerce, marketing` en los esquemas sincronizados de Metabase.
+- **Extracción y consultas puntuales:** Supabase (PostgreSQL 17) se accede por el **Session Pooler** (`port 5432`, `sslmode=require`). La AWS Lambda del pipeline usa un rol de solo lectura (`sql/00_supabase_readonly_role.sql`).
+- **Análisis y dashboards:** Metabase no se conecta a Supabase; lee el esquema `gold` del Data Warehouse PostgreSQL 16 en la EC2, que el pipeline Medallion carga desde estas tablas. Ver [EDA_OLIST.md](EDA_OLIST.md) y [ANALITICA_Y_CONSULTAS_OLAP.md](ANALITICA_Y_CONSULTAS_OLAP.md).
+- Para consultas directas, referenciar las tablas con su esquema (`ecommerce.pedidos`, `ecommerce.items_pedido`, etc.).
