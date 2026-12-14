@@ -618,7 +618,7 @@ def construir_css(modo: str = "app") -> str:
     }}
 
     /* Marco tipo slide + skeleton shimmer cálido para el iframe embebido de Metabase */
-    div[data-testid="stIFrame"] {{
+    div[data-testid="stIFrame"]:has(iframe[src*="/public/dashboard/"]) {{
         border-radius: 16px;
         overflow: hidden;
         background: linear-gradient(
@@ -635,16 +635,40 @@ def construir_css(modo: str = "app") -> str:
         transition: box-shadow var(--olist-dur-base) var(--olist-ease-expo);
     }}
 
-    div[data-testid="stIFrame"]:hover {{
+    div[data-testid="stIFrame"]:has(iframe[src*="/public/dashboard/"]):hover {{
         box-shadow: 0 14px 36px rgba(42, 26, 18, 0.10);
     }}
 
-    iframe[src*="/public/dashboard/"],
-    div[data-testid="stIFrame"] iframe {{
+    iframe[src*="/public/dashboard/"] {{
         background-color: transparent;
         border: 1px solid var(--olist-border) !important;
         border-radius: 16px;
         display: block;
+    }}
+
+    /* Aviso de girar el celular (issue #39): solo en celular en vertical */
+    .olist-aviso-girar {{
+        display: none;
+        background-color: var(--olist-primary-tint);
+        border: 1px solid var(--olist-border);
+        border-left: 4px solid var(--olist-primary);
+        border-radius: 10px;
+        padding: 0.6rem 0.8rem;
+        margin-bottom: 0.6rem;
+        font-size: 0.85rem;
+        color: var(--olist-text, #2A1A12);
+        animation: olistBlurFadeUp 320ms var(--olist-ease-expo) both;
+    }}
+
+    .olist-aviso-girar a {{
+        display: inline-block;
+        margin-top: 0.3rem;
+        color: var(--olist-primary-dark);
+        font-weight: 600;
+    }}
+
+    @media (max-width: 700px) and (orientation: portrait) {{
+        .olist-aviso-girar {{ display: block; }}
     }}
 
     /* Encabezados editoriales de sección (kicker + título con entrada blur-fade) */
@@ -1194,7 +1218,7 @@ def construir_css(modo: str = "app") -> str:
         .olist-ai-stage--4 {{
             display: none !important;
         }}
-        div[data-testid="stIFrame"] {{
+        div[data-testid="stIFrame"]:has(iframe[src*="/public/dashboard/"]) {{
             animation: none !important;
             background: var(--olist-surface) !important;
         }}
