@@ -7,13 +7,11 @@ final del Grupo 10 (Presentacion_Olist_Grupo10_Devlights_AWS.pptx).
 from __future__ import annotations
 
 import base64
-import json
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote
 
 import streamlit as st
-import streamlit.components.v1 as components
 
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 
@@ -320,17 +318,12 @@ def construir_css(modo: str = "app") -> str:
     }}
 
     /* Marco tipo slide para el iframe embebido de Metabase */
-    iframe[src*="/public/dashboard/"] {{
-        background-color: var(--olist-canvas);
+    iframe[src*="/public/dashboard/"],
+    div[data-testid="stIFrame"] iframe {{
+        background-color: var(--olist-surface);
         border: 1px solid var(--olist-border) !important;
         border-radius: 16px;
         box-shadow: 0 8px 26px rgba(42, 26, 18, 0.06);
-    }}
-
-    iframe[height="0"] {{
-        border: none !important;
-        box-shadow: none !important;
-        background-color: transparent !important;
     }}
 
     /* Encabezados editoriales de sección (kicker + título) */
@@ -607,250 +600,3 @@ def construir_css(modo: str = "app") -> str:
 def aplicar_tema(modo: str = "app") -> None:
     """Inyecta el CSS del tema del PPT en la vista actual de Streamlit."""
     st.markdown(construir_css(modo=modo), unsafe_allow_html=True)
-
-
-METABASE_EMBED_STYLE_ID = "olist-metabase-theme"
-
-
-def construir_css_metabase_embed() -> str:
-    """CSS de la paleta del PPT para inyectar en el iframe same-origin de Metabase v0.65+."""
-    p = PALETA
-    return f"""
-:root,
-html,
-html[data-metabase-theme="light"] {{
-    --mb-default-font-family: 'Poppins', 'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    --mb-color-bg-dashboard: {p["canvas"]};
-    --mb-color-bg-dashboard-card: {p["superficie"]};
-    --mb-color-border: {p["borde"]};
-    --mb-color-border-neutral: {p["borde"]};
-    --mb-color-text-primary: {p["texto_principal"]};
-    --mb-color-text-secondary: {p["texto_cuerpo"]};
-    --mb-color-text-tertiary: {p["texto_suave"]};
-    --mb-color-core-brand: {p["primario"]};
-    --mb-color-core-brand-hover: {p["primario_oscuro"]};
-    --mb-color-cartesian-grid-line: {p["borde"]};
-    --mb-color-logo-text: {p["texto_suave"]};
-    --mantine-color-background-primary-0: {p["superficie"]};
-    --mantine-color-background-secondary-0: {p["canvas"]};
-    --mantine-color-background-tertiary-0: {p["superficie_suave"]};
-    --mantine-color-background-brand-0: {p["primario_tint"]};
-    --mantine-color-text-primary-0: {p["texto_principal"]};
-    --mantine-color-text-secondary-0: {p["texto_cuerpo"]};
-    --mantine-color-text-secondary-opaque-0: {p["texto_cuerpo"]};
-    --mantine-color-text-tertiary-0: {p["texto_suave"]};
-    --mantine-color-text-hover-0: {p["primario_oscuro"]};
-    --mantine-color-border-0: {p["borde"]};
-    --mantine-color-border-neutral-0: {p["borde"]};
-    --mantine-color-border-brand-0: {p["primario_tint"]};
-    --mantine-color-border-highlight-0: {p["primario"]};
-    --mantine-color-brand-0: {p["primario"]};
-    --mantine-color-core-brand-0: {p["primario"]};
-    --mantine-color-brand-hover-0: {p["primario_oscuro"]};
-    --mantine-color-core-brand-hover-0: {p["primario_oscuro"]};
-    --mantine-color-icon-primary-0: {p["texto_principal"]};
-    --mantine-color-icon-secondary-0: {p["texto_cuerpo"]};
-    --mantine-color-icon-brand-0: {p["primario"]};
-}}
-
-html,
-body,
-body.mb-wrapper,
-[data-testid="embed-frame"],
-[data-testid="embed-frame-header"] {{
-    background-color: {p["canvas"]} !important;
-    color: {p["texto_principal"]} !important;
-    font-family: 'Poppins', 'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-}}
-
-[data-testid="embed-frame-header"] {{
-    border-bottom: 1px solid {p["borde"]} !important;
-}}
-
-[data-testid="embed-frame-header"] [role="heading"],
-[data-testid="dashcard"] h1,
-[data-testid="dashcard"] h2,
-[data-testid="dashcard"] h3,
-[data-testid="legend-caption-title"],
-[data-testid="scalar-value"] {{
-    color: {p["texto_principal"]} !important;
-}}
-
-[data-testid="dashcard"] p,
-.text-card-markdown p,
-[data-testid="legend-label"] {{
-    color: {p["texto_cuerpo"]} !important;
-}}
-
-[data-testid="dashcard"] {{
-    background-color: {p["superficie"]} !important;
-    border: 1px solid {p["borde"]} !important;
-    border-radius: 14px !important;
-    box-shadow: 0 4px 16px rgba(42, 26, 18, 0.05) !important;
-}}
-
-[role="tablist"] [role="tab"] {{
-    color: {p["texto_cuerpo"]} !important;
-    font-weight: 600 !important;
-    border-radius: 10px 10px 0 0 !important;
-    transition: background-color 0.15s ease, color 0.15s ease;
-}}
-
-[role="tablist"] [role="tab"]:hover {{
-    color: {p["primario_oscuro"]} !important;
-    background-color: {p["primario_tint"]} !important;
-}}
-
-[role="tablist"] [role="tab"][aria-selected="true"] {{
-    color: {p["primario"]} !important;
-    border-bottom-color: {p["primario"]} !important;
-}}
-
-[role="tablist"] [role="tab"][aria-selected="true"]::after {{
-    border-color: {p["primario"]} !important;
-}}
-
-[data-testid="export-as-pdf-button"] {{
-    color: {p["texto_cuerpo"]} !important;
-    border-radius: 10px !important;
-}}
-
-[data-testid="export-as-pdf-button"]:hover {{
-    background-color: {p["primario_tint"]} !important;
-    color: {p["primario_oscuro"]} !important;
-}}
-
-footer[data-testid="embedding-footer"] {{
-    background-color: {p["canvas"]} !important;
-    border-top: 1px solid {p["borde"]} !important;
-    color: {p["texto_suave"]} !important;
-}}
-
-footer[data-testid="embedding-footer"] a,
-footer[data-testid="embedding-footer"] button {{
-    color: {p["texto_cuerpo"]} !important;
-}}
-
-footer[data-testid="embedding-footer"] a:hover,
-footer[data-testid="embedding-footer"] button:hover {{
-    color: {p["primario"]} !important;
-}}
-""".strip()
-
-
-def construir_script_tema_metabase() -> str:
-    """Devuelve el bloque HTML/JS que inyecta el tema PPT en el iframe same-origin de Metabase.
-
-    Respeta la política CSP de Metabase (`style-src 'self' 'nonce-...'`) reutilizando el nonce
-    de los `<style>` ya presentes en el iframe y aplicando overrides CSSOM como respaldo.
-    """
-    p = PALETA
-    css_json = json.dumps(construir_css_metabase_embed())
-    vars_cssom = json.dumps(
-        {
-            "--mb-color-bg-dashboard": p["canvas"],
-            "--mb-color-bg-dashboard-card": p["superficie"],
-            "--mb-color-border": p["borde"],
-            "--mb-color-border-neutral": p["borde"],
-            "--mb-color-text-primary": p["texto_principal"],
-            "--mb-color-text-secondary": p["texto_cuerpo"],
-            "--mb-color-text-tertiary": p["texto_suave"],
-            "--mb-color-core-brand": p["primario"],
-            "--mb-color-core-brand-hover": p["primario_oscuro"],
-            "--mb-color-cartesian-grid-line": p["borde"],
-            "--mantine-color-brand-0": p["primario"],
-            "--mantine-color-core-brand-0": p["primario"],
-            "--mantine-color-border-0": p["borde"],
-            "--mantine-color-text-primary-0": p["texto_principal"],
-        }
-    )
-    style_id = json.dumps(METABASE_EMBED_STYLE_ID)
-
-    return f"""
-    <script>
-    (function() {{
-        var CSS = {css_json};
-        var VARS = {vars_cssom};
-        var STYLE_ID = {style_id};
-
-        function aplicarEnDoc(doc) {{
-            if (!doc || !doc.head || !doc.documentElement) return false;
-            try {{
-                var rootStyle = doc.documentElement.style;
-                for (var k in VARS) {{
-                    if (Object.prototype.hasOwnProperty.call(VARS, k)) {{
-                        rootStyle.setProperty(k, VARS[k]);
-                    }}
-                }}
-                var nonce = "";
-                var styles = doc.querySelectorAll("style");
-                for (var i = 0; i < styles.length; i++) {{
-                    var n = styles[i].nonce || styles[i].getAttribute("nonce");
-                    if (n) {{
-                        nonce = n;
-                        break;
-                    }}
-                }}
-                var tag = doc.getElementById(STYLE_ID);
-                if (!tag) {{
-                    tag = doc.createElement("style");
-                    tag.id = STYLE_ID;
-                    if (nonce) tag.nonce = nonce;
-                    tag.textContent = CSS;
-                    doc.head.appendChild(tag);
-                }} else if (doc.head.lastElementChild !== tag) {{
-                    doc.head.appendChild(tag);
-                }}
-                return true;
-            }} catch (e) {{
-                return false;
-            }}
-        }}
-
-        function conectarIframe(iframe) {{
-            if (!iframe) return;
-            var intentar = function() {{
-                try {{
-                    var doc = iframe.contentDocument;
-                    if (doc && doc.head) aplicarEnDoc(doc);
-                }} catch (e) {{}}
-            }};
-            if (!iframe.dataset.olistThemeBound) {{
-                iframe.dataset.olistThemeBound = "1";
-                iframe.addEventListener("load", function() {{
-                    intentar();
-                    setTimeout(intentar, 400);
-                    setTimeout(intentar, 1200);
-                    setTimeout(intentar, 2500);
-                }});
-            }}
-            intentar();
-        }}
-
-        function buscar() {{
-            try {{
-                var iframes = window.parent.document.querySelectorAll('iframe[src*="/public/dashboard/"]');
-                for (var i = 0; i < iframes.length; i++) {{
-                    conectarIframe(iframes[i]);
-                }}
-                return iframes.length > 0;
-            }} catch (e) {{
-                return false;
-            }}
-        }}
-
-        buscar();
-        var intentos = 0;
-        var timer = setInterval(function() {{
-            buscar();
-            intentos += 1;
-            if (intentos >= 25) clearInterval(timer);
-        }}, 500);
-    }})();
-    </script>
-    """
-
-
-def inyectar_tema_metabase_embed() -> None:
-    """Inyecta el tema cálido del PPT sobre el iframe de Metabase en la pestaña Dashboards."""
-    components.html(construir_script_tema_metabase(), height=0, width=0)
