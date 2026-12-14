@@ -623,6 +623,9 @@
           </tbody>
         </table>
       </div>
+      <div class="callout">
+        <strong>Estado actual de producción (dic. 2026):</strong> la instancia quedó en <code>t3.small</code> (2 GB RAM + 2 GB swap, Ubuntu, IP elástica e IMDSv2), la Lambda corre en <code>Python 3.14</code> con un layer de <code>psycopg</code> equivalente al de esta guía, y el acceso público es por el portal <code>https://dashboard-g10-olist.dev.ar</code> (Caddy con HTTPS automático: Metabase ya no publica el puerto <code>4000</code>). Además se suman Amazon CloudWatch (logs de la Lambda y del asistente IA, y alarma de Bedrock) y el deploy automático con GitHub Actions + SSM. Esta guía sigue sirviendo para recrear el entorno desde cero en una cuenta nueva.
+      </div>
       <div class="callout warn">
         <strong>Nunca hagas esto en Free Tier / Free Plan:</strong> no pongas Lambda dentro de una VPC con NAT Gateway (~USD 32/mes), no crees un Load Balancer ALB (~USD 16+/mes), no dejes Elastic IPs sin asociar y no prendas 2 EC2 en simultáneo 24/7 en la misma cuenta.
       </div>
