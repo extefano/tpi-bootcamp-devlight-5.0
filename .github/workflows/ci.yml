@@ -2,9 +2,9 @@ name: CI — Tests y validación de Compose
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   push:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
@@ -51,4 +51,5 @@ jobs:
             -f docker-compose.yml \
             -f docker-compose.local.yml \
             -f docker-compose.portal.yml \
+            -f docker-compose.qa.yml \
             config --quiet
