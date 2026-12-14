@@ -8,6 +8,38 @@
 #   resto       -> Metabase (enlaces públicos embebidos y edición del equipo con su usuario)
 # Redirección limpia desde la IP elástica vieja (HTTP) al dominio HTTPS oficial,
 # evitando que el navegador muestre error de certificado al entrar por http://3.22.49.73/
+{
+	# replace-response (imagen propia, ver caddy/Dockerfile) corre sobre la respuesta ya sin comprimir
+	order replace after encode
+}
+
+# PWA (issue #36). Parámetros: prefijo de ruta (portal | QA) y upstream Streamlit.
+# Sirve manifest, service worker (scope = prefijo), pantalla offline e íconos desde /srv/pwa
+# (archivos con rutas relativas, iguales para todos los prefijos) e inyecta los tags en el <head>.
+(pwa) {
+	@pwa-{args[0]} path /{args[0]}/manifest.webmanifest /{args[0]}/sw.js /{args[0]}/offline.html /{args[0]}/pwa-icons/*
+	handle @pwa-{args[0]} {
+		uri strip_prefix /{args[0]}
+		root * /srv/pwa
+		header Service-Worker-Allowed /{args[0]}/
+		header Cache-Control "no-cache"
+		file_server
+	}
+
+	handle /{args[0]}* {
+		# Streamlit sin comprimir para poder inyectar los tags PWA en el <head>
+		replace {
+			match {
+				header Content-Type text/html*
+			}
+			"</head>" `<link rel="manifest" href="/{args[0]}/manifest.webmanifest"><meta name="theme-color" content="#ED5700"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Olist"><link rel="apple-touch-icon" href="/{args[0]}/pwa-icons/apple-touch-icon.png"><script>"serviceWorker"in navigator&&navigator.serviceWorker.register("/{args[0]}/sw.js",{scope:"/{args[0]}/"})</script></head>`
+		}
+		reverse_proxy {args[1]} {
+			header_up Accept-Encoding identity
+		}
+	}
+}
+
 http://3.22.49.73 {
 	redir {$PORTAL_PUBLIC_URL}{uri} 308
 }
@@ -18,13 +50,8 @@ http://3.22.49.73 {
 	redir / /portal/ 302
 	redir /QA /QA/ 302
 
-	handle /QA* {
-		reverse_proxy asistente-ia-qa:8501
-	}
-
-	handle /portal* {
-		reverse_proxy asistente-ia:8501
-	}
+	import pwa QA asistente-ia-qa:8501
+	import pwa portal asistente-ia:8501
 
 	handle {
 		reverse_proxy metabase-app:3000

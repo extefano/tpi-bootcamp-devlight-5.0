@@ -39,3 +39,13 @@ services:
     mem_limit: 400m
     networks:
       - olist-net
+
+  # PWA (issue #36): el deploy de QA también reconstruye la puerta compartida con el Caddy propio
+  # (replace-response) y los archivos PWA del worktree de develop. QA_DIR = worktree de develop.
+  portal:
+    build:
+      context: ${QA_DIR:-.}/infra/docker/caddy
+    image: olist-portal-caddy:latest
+    volumes:
+      - ${QA_DIR:-.}/infra/docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${QA_DIR:-.}/infra/docker/caddy/pwa:/srv/pwa:ro

@@ -41,7 +41,9 @@ services:
       - olist-net
 
   portal:
-    image: caddy:2.8.4-alpine
+    build:
+      context: ./caddy
+    image: olist-portal-caddy:latest
     container_name: olist-portal
     restart: unless-stopped
     depends_on:
@@ -55,6 +57,7 @@ services:
       PORTAL_PUBLIC_URL: ${PORTAL_PUBLIC_URL:-http://3.22.49.73}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/pwa:/srv/pwa:ro
       - ./caddy-data:/data
       - ./caddy-config:/config
     mem_limit: 64m

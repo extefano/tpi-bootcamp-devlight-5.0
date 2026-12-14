@@ -71,22 +71,18 @@ jobs:
             sudo -u ubuntu git -C "\$REPO" worktree add --detach "\$QA_DIR" origin/develop
           fi
 
-          echo "=== [2/4] Reconstruyendo asistente-ia-qa (sin tocar producción) ==="
+          echo "=== [2/4] Reconstruyendo asistente-ia-qa y portal (Caddy con PWA); producción asistente-ia no se toca ==="
           cd "\$REPO/infra/docker"
-          sudo -u ubuntu env QA_IA_CONTEXT="\$QA_DIR/ia" docker compose \
+          sudo -u ubuntu env QA_IA_CONTEXT="\$QA_DIR/ia" QA_DIR="\$QA_DIR" docker compose \
             -f docker-compose.yml \
             -f docker-compose.local.yml \
             -f docker-compose.portal.yml \
             -f "\$QA_DIR/infra/docker/docker-compose.qa.yml" \
-            up -d --no-deps --build asistente-ia-qa
+            up -d --no-deps --build asistente-ia-qa portal
 
-          echo "=== [3/4] Asegurando ruta /QA* en Caddy (recarga en caliente) ==="
-          if grep -q 'handle /QA\*' "\$REPO/infra/docker/caddy/Caddyfile"; then
-            docker exec olist-portal caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
-          else
-            cp "\$QA_DIR/infra/docker/caddy/Caddyfile" "\$REPO/infra/docker/caddy-config/Caddyfile.qa"
-            docker exec olist-portal caddy reload --config /config/Caddyfile.qa --adapter caddyfile
-          fi
+          echo "=== [3/4] Esperando a que Caddy (portal) levante con la config nueva ==="
+          sleep 5
+          docker exec olist-portal caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
           echo "=== [4/4] Verificando salud de /QA/ y estado de contenedores ==="
           HEALTHY=0

@@ -56,6 +56,15 @@ Aparece solo en la pestaña Dashboards (se refresca cada minuto).
 Permisos AWS: el rol de la EC2 (`olist-ec2-dw-role`) necesita `bedrock:InvokeModel` sobre Nova 2 Lite
 (política `OlistBedrockNovaInvokePolicy`). La EC2 debe tener IMDSv2 con *hop limit* 2 para que el contenedor use el rol.
 
+## PWA (issue #36)
+
+El portal es instalable (Android, escritorio e iOS «Agregar a inicio»). Sin conexión muestra una pantalla offline con botón *Reintentar*; no hay caché offline de datos.
+
+- Caddy (imagen propia con `replace-response`, `infra/docker/caddy/Dockerfile`) sirve `<prefijo>/manifest.webmanifest`, `<prefijo>/sw.js`, `<prefijo>/offline.html` e íconos desde `infra/docker/caddy/pwa/`, e inyecta los tags PWA en el `<head>` de Streamlit.
+- El service worker (scope = prefijo) solo atiende navegaciones fallidas; no toca websocket, sesión ni Metabase.
+- Funciona igual bajo `/portal/` (producción) y `/QA/` (develop): los archivos PWA usan rutas relativas y el Caddyfile los sirve por prefijo con un snippet.
+- Regenerar íconos: `python scripts/generar_iconos_pwa.py` (requiere `pillow`).
+
 ## Identidad visual
 
 La paleta cálida del portal (fondo `#FBF6F1`, acento `#ED5700`, ciruela `#8E448F`, verde `#156441`, tipografía **Poppins** y arcos concéntricos) está centralizada en `.streamlit/config.toml` y `nucleo/estilos.py`. Para replicar los mismos colores en los tableros de Metabase, consultar [docs/paleta-estetica-olist.md](../docs/paleta-estetica-olist.md).
