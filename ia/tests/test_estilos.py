@@ -132,6 +132,15 @@ def test_aplicar_tema_inyecta_css_con_unsafe_allow_html(monkeypatch):
     assert kwargs == {"unsafe_allow_html": True}
 
 
+def test_chat_input_tiene_contraste_y_cta_solido():
+    css = construir_css("app")
+    assert "border: 2px solid var(--olist-ia) !important;" in css
+    assert '[data-testid="stChatInput"] textarea::placeholder' in css
+    assert '[data-testid="stChatInputSubmitButton"]' in css
+    assert "background-color: var(--olist-primary) !important;" in css
+    assert '[data-testid="stChatInputSubmitButton"] svg' in css
+
+
 @pytest.mark.parametrize("modo", ["app", "login"])
 def test_construir_css_incluye_sistema_de_animaciones_y_reduced_motion(modo):
     from urllib.parse import unquote
