@@ -7,6 +7,23 @@ en la comparación píxel a píxel difiere el 1,6 % de los píxeles, casi todo a
 
 ![Diagrama de arquitectura](export/diagrama.png)
 
+## Propuestas de rediseño (v2, en revisión del equipo)
+
+Dos opciones que suman lo que hoy tiene el proyecto: portal web (Caddy + Streamlit + Metabase), asistente con
+Amazon Bedrock, monitoreo con CloudWatch, Security Group y despliegue con GitHub Actions. Convenciones:
+**línea continua = datos**, **línea punteada = llamadas y notificaciones**, flechas de un solo sentido,
+**naranja = AWS** y **gris oscuro = fuera de AWS**. `diagrama.svg` sigue siendo el oficial hasta que el equipo elija.
+
+**Opción A — dos láminas:** arquitectura de datos ([`propuesta-a-datos.svg`](propuesta-a-datos.svg)) + despliegue aparte ([`propuesta-a-deployment.svg`](propuesta-a-deployment.svg)).
+
+![Opción A: arquitectura de datos](export/propuesta-a-datos.png)
+
+![Opción A: deployment](export/propuesta-a-deployment.png)
+
+**Opción B — todo en uno:** [`propuesta-b-completo.svg`](propuesta-b-completo.svg), con la franja de despliegue abajo.
+
+![Opción B: todo en uno](export/propuesta-b-completo.png)
+
 ## Archivos
 
 | Archivo | Qué es |
@@ -51,8 +68,12 @@ python tools/empaquetar.py
 | `tools/comparar.py <a.svg> <b.svg> [nombre]` | Diferencia píxel a píxel entre dos versiones (`.tmp/<nombre>_diff.png` y `_lado.png`) |
 | `tools/zoom.py <a.png> <b.png> x y w h <salida.png>` | Ver de cerca la misma zona en dos renders |
 | `tools/descargar_icono.py <url> <nombre> [px] [color]` | Baja un ícono de internet a `assets/<nombre>.png`; si es SVG lo convierte a PNG transparente |
+| `tools/construir_iconos.py [nombre fuente id estilo]` | Crea un ícono "baldosa" con el estilo del diagrama: **naranja** para AWS (glifo oficial de AWS Architecture Icons) u **oscuro** para lo demás (Simple Icons / Lucide) |
 
-Ejemplo: `python tools/descargar_icono.py https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/streamlit.svg streamlit 512 "#FF4B4B"`
+Ejemplos:
+- `python tools/descargar_icono.py https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/docker.svg docker 512`
+- `python tools/construir_iconos.py aws-glue aws AWSGlue naranja`
+- `python tools/construir_iconos.py docker si docker oscuro`
 
 ## HTML animado
 

@@ -68,3 +68,8 @@ if html_path.exists():
 scale = float(sys.argv[1]) if len(sys.argv) > 1 else 4
 render(str(ROOT / "diagrama.svg"), str(ROOT / "export" / "diagrama.png"), scale)
 print(f"ok -> export/diagrama.png ({int(1024 * scale)} x {int(768 * scale)})")
+
+# Propuestas de rediseño (propuesta-*.svg): PNG para revisarlas en GitHub
+for prop in sorted(ROOT.glob("propuesta-*.svg")):
+    render(str(prop), str(ROOT / "export" / f"{prop.stem}.png"), 2)
+    print(f"ok -> export/{prop.stem}.png")

@@ -10,8 +10,21 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 
-def render(src: str, out: str, scale: float = 2.0, width: int = 1024, height: int = 768) -> None:
+def svg_size(path: Path) -> tuple[int, int]:
+    """Lee width/height del elemento <svg> raíz (en px); por defecto 1024x768."""
+    import re
+    head = path.read_text(encoding="utf-8", errors="ignore")[:2000]
+    tag = re.search(r"<svg\b[^>]*>", head)
+    w = re.search(r'\bwidth="(\d+(?:\.\d+)?)"', tag.group(0)) if tag else None
+    h = re.search(r'\bheight="(\d+(?:\.\d+)?)"', tag.group(0)) if tag else None
+    return (round(float(w.group(1))) if w else 1024, round(float(h.group(1))) if h else 768)
+
+
+def render(src: str, out: str, scale: float = 2.0, width: int | None = None, height: int | None = None) -> None:
     src_path = Path(src).resolve()
+    if src_path.suffix.lower() == ".svg" and (width is None or height is None):
+        width, height = svg_size(src_path)
+    width, height = width or 1024, height or 768
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch()
