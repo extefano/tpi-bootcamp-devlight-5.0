@@ -14,11 +14,15 @@ from nucleo import estilos
 from nucleo.estilos import (
     ASSETS_DIR,
     COLORES_GRAFICO,
+    METABASE_EMBED_STYLE_ID,
     PALETA,
     aplicar_tema,
     cargar_logo_data_uri,
     colores_para_series,
     construir_css,
+    construir_css_metabase_embed,
+    construir_script_tema_metabase,
+    inyectar_tema_metabase_embed,
 )
 
 HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -130,3 +134,38 @@ def test_aplicar_tema_inyecta_css_con_unsafe_allow_html(monkeypatch):
     args, kwargs = mock_md.call_args
     assert args[0] == construir_css("login")
     assert kwargs == {"unsafe_allow_html": True}
+
+
+def test_css_metabase_embed_llaves_balanceadas_tokens_y_selectores_v065():
+    css = construir_css_metabase_embed()
+    assert not css.startswith("<style>")
+    assert css.count("{") == css.count("}")
+    assert css.count("{") >= 10
+    # No debe importar fuentes externas que violarían font-src 'self' data: de Metabase
+    assert "fonts.googleapis.com" not in css
+    for selector in (
+        "--mb-color-bg-dashboard",
+        "--mb-color-core-brand",
+        "--mantine-color-brand-0",
+        '[data-testid="dashcard"]',
+        '[role="tab"][aria-selected="true"]',
+        'footer[data-testid="embedding-footer"]',
+    ):
+        assert selector in css
+    for token in ("canvas", "superficie", "borde", "texto_principal", "primario"):
+        assert PALETA[token] in css
+
+
+def test_script_tema_metabase_respeta_csp_nonce_y_se_inyecta_en_iframe_oculto(monkeypatch):
+    html = construir_script_tema_metabase()
+    assert html.strip().startswith("<script>")
+    assert html.strip().endswith("</script>")
+    assert METABASE_EMBED_STYLE_ID in html
+    assert 'iframe[src*="/public/dashboard/"]' in html
+    assert "styles[i].nonce" in html
+    assert "rootStyle.setProperty" in html
+
+    mock_html = MagicMock()
+    monkeypatch.setattr(estilos.components, "html", mock_html)
+    inyectar_tema_metabase_embed()
+    mock_html.assert_called_once_with(html, height=0, width=0)

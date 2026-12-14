@@ -5,6 +5,7 @@ import streamlit.components.v1 as components
 
 from nucleo.config import cargar
 from nucleo.db import tableros_publicos
+from nucleo.estilos import inyectar_tema_metabase_embed
 
 cfg = cargar()
 
@@ -59,3 +60,4 @@ with der:
         st.switch_page("vistas/asistente.py")
 
 components.iframe(f"/public/dashboard/{tablero['uuid']}#bordered=false&titled=true", height=1500, scrolling=True)
+inyectar_tema_metabase_embed()
