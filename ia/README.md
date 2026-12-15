@@ -54,9 +54,9 @@ Publicar un tablero en el portal: en Metabase (con usuario del equipo) → abrir
 Aparece solo en la pestaña Dashboards (se refresca cada minuto).
 
 Permisos AWS: el rol de la EC2 (`olist-ec2-dw-role`) necesita `bedrock:InvokeModel` sobre Nova 2 Lite
-(política `OlistBedrockNovaInvokePolicy`) y `transcribe:StartStreamTranscription` (política `OlistTranscribeStreamPolicy`)
-para la entrada por voz (`st.audio_input`, español `es-US`, envío directo al asistente).
-La EC2 debe tener IMDSv2 con *hop limit* 2 para que el contenedor use el rol.
+(política `OlistBedrockNovaInvokePolicy`). La EC2 debe tener IMDSv2 con *hop limit* 2 para que el contenedor use el rol.
+La entrada por voz del asistente usa la barra inferior estilo WhatsApp (`nucleo/barra_chat`) con **Web Speech API (`es-AR`)**
+en el navegador (sin costo ni permisos AWS extra).
 
 ## PWA (issue #36)
 
