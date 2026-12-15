@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from nucleo.agente import Resultado, obtener_cache, registrar, responder
+from nucleo.barra_chat import barra_chat
 from nucleo.config import cargar
 from nucleo.estilos import colores_para_series, html_pensando_ia
 from nucleo.limites import Limitador
@@ -35,6 +36,7 @@ def _limitador() -> Limitador:
 
 st.session_state.setdefault("sesion_id", uuid.uuid4().hex)
 st.session_state.setdefault("chat", [])
+st.session_state.setdefault("ultimo_evento_barra_id", "")
 
 
 def _df(res: Resultado) -> pd.DataFrame:
@@ -150,8 +152,19 @@ prefill = st.session_state.pop("pregunta_sugerida", None)
 if prefill:
     st.info(f"Escribí tu pregunta. Sugerencia: «{prefill}…»", icon=":material/lightbulb:")
 
-pregunta = st.chat_input("Ej.: ¿qué región tiene más entregas tardías?", max_chars=400)
-pregunta = pregunta or st.session_state.pop("pendiente", None)
+evento = barra_chat(
+    "Ej.: ¿qué región tiene más entregas tardías?",
+    max_chars=400,
+    lang="es-AR",
+    key="barra_chat_asistente",
+)
+
+pregunta = st.session_state.pop("pendiente", None)
+
+if not pregunta and evento is not None and evento.evento_id != st.session_state["ultimo_evento_barra_id"]:
+    st.session_state["ultimo_evento_barra_id"] = evento.evento_id
+    if evento.tipo == "texto":
+        pregunta = evento.texto
 
 if pregunta:
     with st.chat_message("user"):

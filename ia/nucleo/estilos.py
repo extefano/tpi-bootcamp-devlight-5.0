@@ -980,43 +980,100 @@ def construir_css(modo: str = "app") -> str:
         box-shadow: 0 2px 8px rgba(142, 68, 143, 0.28);
     }}
 
-    /* Contenedor inferior del chat_input */
+    /* Contenedor inferior del chat_input (dock cálido destacado) */
+    [data-testid="stBottom"] {{
+        background-color: transparent !important;
+    }}
+
     [data-testid="stBottomBlockContainer"] {{
-        background: linear-gradient(180deg, rgba(251, 246, 241, 0) 0%, var(--olist-canvas) 28%) !important;
+        background: linear-gradient(
+            180deg,
+            rgba(251, 246, 241, 0) 0%,
+            rgba(244, 231, 218, 0.92) 24%,
+            rgba(244, 231, 218, 0.98) 100%
+        ) !important;
+        border-top: 1px solid rgba(201, 153, 109, 0.35);
+        padding-top: 0.95rem !important;
+        padding-bottom: 1.15rem !important;
     }}
 
     [data-testid="stChatInput"] {{
         background-color: var(--olist-surface) !important;
-        border: 1.5px solid var(--olist-border) !important;
-        border-radius: 14px !important;
-        box-shadow: 0 4px 16px rgba(42, 26, 18, 0.06);
+        border: 2px solid var(--olist-ia) !important;
+        border-radius: 16px !important;
+        padding: 0.25rem 0.4rem !important;
+        box-shadow: 0 10px 28px rgba(42, 26, 18, 0.12), 0 0 0 3px rgba(142, 68, 143, 0.08);
         transition: border-color var(--olist-dur-base) var(--olist-ease-expo),
                     box-shadow var(--olist-dur-base) var(--olist-ease-expo),
                     transform var(--olist-dur-fast) var(--olist-ease-expo);
     }}
 
-    [data-testid="stChatInput"] > div,
+    [data-testid="stChatInput"]:hover {{
+        box-shadow: 0 12px 30px rgba(42, 26, 18, 0.15), 0 0 0 4px rgba(142, 68, 143, 0.14);
+    }}
+
+    [data-testid="stChatInput"] div {{
+        border: none !important;
+        box-shadow: none !important;
+    }}
+
+    [data-testid="stChatInput"] > div {{
+        background-color: var(--olist-surface) !important;
+        align-items: center !important;
+    }}
+
     [data-testid="stChatInput"] textarea {{
         background-color: var(--olist-surface) !important;
         border: none !important;
         color: var(--olist-text) !important;
+        font-size: 0.96rem !important;
+        font-weight: 500;
+        padding-right: 4.5rem !important;
+    }}
+
+    [data-testid="stChatInput"] textarea::placeholder {{
+        color: var(--olist-body) !important;
+        opacity: 0.78 !important;
+        font-weight: 500;
     }}
 
     [data-testid="stChatInput"]:focus-within {{
-        border-color: var(--olist-ia) !important;
-        box-shadow: 0 0 0 3.5px rgba(142, 68, 143, 0.16), 0 8px 24px rgba(142, 68, 143, 0.10);
+        border-color: var(--olist-primary) !important;
+        box-shadow: 0 0 0 4px rgba(237, 87, 0, 0.18), 0 12px 32px rgba(42, 26, 18, 0.16);
         transform: translateY(-1px);
     }}
 
     [data-testid="stChatInputSubmitButton"] {{
-        color: var(--olist-primary) !important;
+        background-color: var(--olist-primary) !important;
+        color: #FFFFFF !important;
+        border-radius: 11px !important;
+        width: 38px !important;
+        height: 38px !important;
+        margin: 0 2px !important;
+        align-self: center !important;
+        box-shadow: 0 3px 10px rgba(237, 87, 0, 0.30);
         transition: transform var(--olist-dur-fast) var(--olist-ease-spring),
-                    color var(--olist-dur-fast) var(--olist-ease-expo);
+                    background-color var(--olist-dur-fast) var(--olist-ease-expo),
+                    box-shadow var(--olist-dur-fast) var(--olist-ease-expo),
+                    opacity var(--olist-dur-fast) var(--olist-ease-expo);
     }}
 
-    [data-testid="stChatInputSubmitButton"]:hover {{
-        color: var(--olist-primary-dark) !important;
-        transform: scale(1.1);
+    [data-testid="stChatInputSubmitButton"]:disabled {{
+        background-color: var(--olist-primary) !important;
+        color: #FFFFFF !important;
+        opacity: 0.84 !important;
+    }}
+
+    [data-testid="stChatInputSubmitButton"] svg {{
+        fill: #FFFFFF !important;
+        color: #FFFFFF !important;
+    }}
+
+    [data-testid="stChatInputSubmitButton"]:hover:not(:disabled) {{
+        background-color: var(--olist-primary-dark) !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 5px 14px rgba(184, 66, 0, 0.36);
+        transform: scale(1.06);
     }}
 
     [data-testid="stChatInputSubmitButton"]:active {{
@@ -1114,6 +1171,40 @@ def construir_css(modo: str = "app") -> str:
         border-radius: 12px;
         overflow: hidden;
         animation: olistBlurFadeUp 340ms var(--olist-ease-expo) 90ms both;
+    }}
+
+    /* Dock inferior fijo para la barra custom estilo WhatsApp (texto + micrófono) */
+    [data-testid="stMainBlockContainer"]:has(iframe[title*="barra_chat_olist"]),
+    [data-testid="stMainBlockContainer"]:has(iframe[src*="barra_chat_olist"]) {{
+        padding-bottom: 6.5rem !important;
+    }}
+
+    div[data-testid="stElementContainer"]:has(iframe[title*="barra_chat_olist"]),
+    div[data-testid="stElementContainer"]:has(iframe[src*="barra_chat_olist"]) {{
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        z-index: 99 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0.4rem clamp(1rem, 4vw, 5rem) 0.55rem clamp(1rem, 4vw, 5rem) !important;
+        background: linear-gradient(
+            180deg,
+            rgba(251, 246, 241, 0) 0%,
+            rgba(244, 231, 218, 0.92) 24%,
+            rgba(244, 231, 218, 0.98) 100%
+        ) !important;
+        border-top: 1px solid rgba(201, 153, 109, 0.35);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+    }}
+
+    div[data-testid="stElementContainer"]:has(iframe[title*="barra_chat_olist"]) iframe,
+    div[data-testid="stElementContainer"]:has(iframe[src*="barra_chat_olist"]) iframe {{
+        width: 100% !important;
+        border: none !important;
+        background-color: transparent !important;
     }}
 
     /* Alertas semánticas */
