@@ -62,7 +62,8 @@ La EC2 debe tener IMDSv2 con *hop limit* 2 para que el contenedor use el rol.
 
 El portal es instalable (Android, escritorio e iOS «Agregar a inicio»). Sin conexión muestra una pantalla offline con botón *Reintentar*; no hay caché offline de datos.
 
-- Caddy (imagen propia con `replace-response`, `infra/docker/caddy/Dockerfile`) sirve `<prefijo>/manifest.webmanifest`, `<prefijo>/sw.js`, `<prefijo>/offline.html` e íconos desde `infra/docker/caddy/pwa/`, e inyecta los tags PWA en el `<head>` de Streamlit.
+- Caddy (imagen propia con `replace-response`, `infra/docker/caddy/Dockerfile`) sirve `<prefijo>/manifest.webmanifest`, `<prefijo>/sw.js`, `<prefijo>/offline.html`, `<prefijo>/pwa-install.js` e íconos desde `infra/docker/caddy/pwa/`, e inyecta los tags PWA en el `<head>` de Streamlit.
+- Botón **Instalar app** (issue #44): `pwa-install.js` muestra un botón flotante cerrable que dispara el diálogo nativo (`beforeinstallprompt`) en Chrome/Edge/Android o abre instrucciones breves en iOS/otros navegadores; se oculta automáticamente cuando la app ya corre instalada (`standalone`).
 - El service worker (scope = prefijo) solo atiende navegaciones fallidas; no toca websocket, sesión ni Metabase.
 - Funciona igual bajo `/portal/` (producción) y `/QA/` (develop): los archivos PWA usan rutas relativas y el Caddyfile los sirve por prefijo con un snippet.
 - Regenerar íconos: `python scripts/generar_iconos_pwa.py` (requiere `pillow`).

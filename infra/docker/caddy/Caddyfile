@@ -17,7 +17,7 @@
 # Sirve manifest, service worker (scope = prefijo), pantalla offline e íconos desde /srv/pwa
 # (archivos con rutas relativas, iguales para todos los prefijos) e inyecta los tags en el <head>.
 (pwa) {
-	@pwa-{args[0]} path /{args[0]}/manifest.webmanifest /{args[0]}/sw.js /{args[0]}/offline.html /{args[0]}/pwa-icons/*
+	@pwa-{args[0]} path /{args[0]}/manifest.webmanifest /{args[0]}/sw.js /{args[0]}/offline.html /{args[0]}/pwa-install.js /{args[0]}/pwa-icons/*
 	handle @pwa-{args[0]} {
 		uri strip_prefix /{args[0]}
 		root * /srv/pwa
@@ -32,7 +32,7 @@
 			match {
 				header Content-Type text/html*
 			}
-			"</head>" `<link rel="manifest" href="/{args[0]}/manifest.webmanifest"><meta name="theme-color" content="#ED5700"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Olist"><link rel="apple-touch-icon" href="/{args[0]}/pwa-icons/apple-touch-icon.png"><script>"serviceWorker"in navigator&&navigator.serviceWorker.register("/{args[0]}/sw.js",{scope:"/{args[0]}/"})</script></head>`
+			"</head>" `<link rel="manifest" href="/{args[0]}/manifest.webmanifest"><meta name="theme-color" content="#ED5700"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Olist"><link rel="apple-touch-icon" href="/{args[0]}/pwa-icons/apple-touch-icon.png"><script>window.__olistPwaPrompt=null;addEventListener("beforeinstallprompt",e=>(e.preventDefault(),window.__olistPwaPrompt=e));"serviceWorker"in navigator&&navigator.serviceWorker.register("/{args[0]}/sw.js",{scope:"/{args[0]}/"})</script><script defer src="/{args[0]}/pwa-install.js"></script></head>`
 		}
 		reverse_proxy {args[1]} {
 			header_up Accept-Encoding identity
