@@ -87,6 +87,20 @@ resource "aws_iam_role_policy" "ec2_s3_read" {
   policy = data.aws_iam_policy_document.ec2_s3_read.json
 }
 
+data "aws_iam_policy_document" "ec2_transcribe_stream" {
+  statement {
+    sid       = "TranscribeStreamingAsistenteIA"
+    actions   = ["transcribe:StartStreamTranscription"]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "ec2_transcribe_stream" {
+  name   = "OlistTranscribeStreamPolicy"
+  role   = aws_iam_role.ec2_dw.id
+  policy = data.aws_iam_policy_document.ec2_transcribe_stream.json
+}
+
 resource "aws_iam_instance_profile" "ec2_dw" {
   name = "${var.project_name}-${var.environment}-ec2-dw-profile"
   role = aws_iam_role.ec2_dw.name

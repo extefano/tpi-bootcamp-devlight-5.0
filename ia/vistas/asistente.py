@@ -10,6 +10,7 @@ from nucleo.config import cargar
 from nucleo.estilos import colores_para_series, html_pensando_ia
 from nucleo.limites import Limitador
 from nucleo.llm import ClienteLLM
+from nucleo.transcripcion import ErrorTranscripcion, TranscriptorAudio, huella_audio
 
 cfg = cargar()
 
@@ -29,12 +30,19 @@ def _llm() -> ClienteLLM:
 
 
 @st.cache_resource
+def _transcriptor() -> TranscriptorAudio:
+    return TranscriptorAudio(cfg.region, cfg.transcribe_idioma)
+
+
+@st.cache_resource
 def _limitador() -> Limitador:
     return Limitador(cfg.preguntas_por_minuto, cfg.tope_diario)
 
 
 st.session_state.setdefault("sesion_id", uuid.uuid4().hex)
 st.session_state.setdefault("chat", [])
+st.session_state.setdefault("audio_turno", 0)
+st.session_state.setdefault("ultimo_audio_hash", "")
 
 
 def _df(res: Resultado) -> pd.DataFrame:
@@ -150,15 +158,54 @@ prefill = st.session_state.pop("pregunta_sugerida", None)
 if prefill:
     st.info(f"Escribí tu pregunta. Sugerencia: «{prefill}…»", icon=":material/lightbulb:")
 
+error_audio = st.session_state.pop("error_audio", None)
+if error_audio:
+    st.warning(error_audio, icon=":material/mic_off:")
+
+audio = st.audio_input(
+    "Preguntar por voz (español)",
+    key=f"audio_pregunta_{st.session_state['audio_turno']}",
+    help="Grabá tu pregunta y al detener la grabación se transcribe y envía automáticamente.",
+)
+
 pregunta = st.chat_input("Ej.: ¿qué región tiene más entregas tardías?", max_chars=400)
 pregunta = pregunta or st.session_state.pop("pendiente", None)
+cupo_validado = False
+
+if not pregunta and audio is not None:
+    audio_bytes = audio.getvalue()
+    huella = huella_audio(audio_bytes)
+    if huella != st.session_state["ultimo_audio_hash"]:
+        st.session_state["ultimo_audio_hash"] = huella
+        st.session_state["audio_turno"] += 1
+        ok, motivo = _limitador().permitir(st.session_state["sesion_id"])
+        if not ok:
+            st.session_state["error_audio"] = motivo
+            st.rerun()
+        estado_voz = st.empty()
+        estado_voz.markdown(
+            html_pensando_ia(("Transcribiendo tu pregunta de voz…",)),
+            unsafe_allow_html=True,
+        )
+        try:
+            pregunta = _transcriptor().transcribir(audio_bytes)
+            cupo_validado = True
+        except ErrorTranscripcion as exc:
+            st.session_state["error_audio"] = str(exc)
+            st.rerun()
+        finally:
+            estado_voz.empty()
 
 if pregunta:
     with st.chat_message("user"):
         st.markdown(pregunta)
     with st.chat_message("assistant"):
         en_cache = not st.session_state["chat"] and obtener_cache(pregunta) is not None
-        ok, motivo = (True, "") if en_cache else _limitador().permitir(st.session_state["sesion_id"])
+        ok, motivo = (
+            (True, "")
+            if (en_cache or cupo_validado)
+            else _limitador().permitir(st.session_state["sesion_id"])
+        )
         if not ok:
             st.warning(motivo)
         else:

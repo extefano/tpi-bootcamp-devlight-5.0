@@ -1116,6 +1116,29 @@ def construir_css(modo: str = "app") -> str:
         animation: olistBlurFadeUp 340ms var(--olist-ease-expo) 90ms both;
     }}
 
+    /* Entrada de audio del Asistente IA */
+    [data-testid="stAudioInput"] {{
+        background-color: var(--olist-surface);
+        border: 1px solid var(--olist-border);
+        border-radius: 12px;
+        padding: 0.65rem 0.9rem;
+        box-shadow: 0 2px 10px rgba(42, 26, 18, 0.04);
+        transition: border-color var(--olist-dur-fast) var(--olist-ease-expo),
+                    box-shadow var(--olist-dur-base) var(--olist-ease-expo);
+    }}
+
+    [data-testid="stAudioInput"]:hover,
+    [data-testid="stAudioInput"]:focus-within {{
+        border-color: var(--olist-ia);
+        box-shadow: 0 4px 14px rgba(142, 68, 143, 0.12);
+    }}
+
+    [data-testid="stAudioInput"] label p {{
+        color: var(--olist-ia-dark) !important;
+        font-weight: 600 !important;
+        font-size: 0.84rem !important;
+    }}
+
     /* Alertas semánticas */
     [data-testid="stAlert"] {{
         border-radius: 12px !important;
