@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Barra de chat Olist</title>
+  <style>
+    :root {
+      --olist-surface: #ffffff;
+      --olist-text: #2a1a12;
+      --olist-body: #5d4b41;
+      --olist-muted: #7a685d;
+      --olist-border: #e6cab1;
+      --olist-primary: #ed5700;
+      --olist-primary-dark: #b84200;
+      --olist-primary-tint: #ffe5de;
+      --olist-ia: #8e448f;
+      --olist-ia-tint: #f4e8f5;
+      --olist-error: #c62828;
+      --olist-error-tint: #fde8e8;
+      --ease-expo: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      font-family: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    .dock {
+      width: 100%;
+      padding: 8px 6px 10px 6px;
+    }
+
+    .pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 54px;
+      padding: 6px 8px 6px 16px;
+      background: var(--olist-surface);
+      border: 2px solid var(--olist-ia);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(42, 26, 18, 0.12), 0 0 0 3px rgba(142, 68, 143, 0.08);
+      transition: border-color 200ms var(--ease-expo),
+                  box-shadow 200ms var(--ease-expo),
+                  transform 150ms var(--ease-expo);
+    }
+
+    .pill:hover {
+      box-shadow: 0 12px 30px rgba(42, 26, 18, 0.15), 0 0 0 4px rgba(142, 68, 143, 0.14);
+    }
+
+    .pill:focus-within {
+      border-color: var(--olist-primary);
+      box-shadow: 0 0 0 4px rgba(237, 87, 0, 0.18), 0 12px 32px rgba(42, 26, 18, 0.16);
+      transform: translateY(-1px);
+    }
+
+    .pill.recording {
+      border-color: var(--olist-primary);
+      box-shadow: 0 0 0 4px rgba(237, 87, 0, 0.2), 0 12px 30px rgba(42, 26, 18, 0.16);
+    }
+
+    .pill.disabled {
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    .text-area {
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 24px;
+      max-height: 112px;
+      resize: none;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--olist-text);
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 500;
+      line-height: 1.4;
+      padding: 6px 0;
+      overflow-y: auto;
+    }
+
+    .text-area::placeholder {
+      color: var(--olist-body);
+      opacity: 0.78;
+      font-weight: 500;
+    }
+
+    /* Modo grabación inline */
+    .rec-strip {
+      display: none;
+      flex: 1 1 auto;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .pill.recording .text-area {
+      display: none;
+    }
+
+    .pill.recording .rec-strip {
+      display: flex;
+    }
+
+    .rec-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--olist-error);
+      flex: 0 0 auto;
+      box-shadow: 0 0 0 0 rgba(198, 40, 40, 0.55);
+      animation: recPulse 1.2s ease-out infinite;
+    }
+
+    @keyframes recPulse {
+      0% { box-shadow: 0 0 0 0 rgba(198, 40, 40, 0.55); }
+      70% { box-shadow: 0 0 0 8px rgba(198, 40, 40, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(198, 40, 40, 0); }
+    }
+
+    .rec-timer {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--olist-text);
+      min-width: 38px;
+      flex: 0 0 auto;
+    }
+
+    .rec-bars {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 24px;
+      flex: 1 1 auto;
+      overflow: hidden;
+    }
+
+    .rec-bar {
+      width: 3px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--olist-primary);
+      opacity: 0.85;
+      transition: height 75ms ease-out;
+    }
+
+    .rec-hint {
+      font-size: 0.78rem;
+      color: var(--olist-muted);
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    @media (max-width: 520px) {
+      .rec-hint { display: none; }
+    }
+
+    /* Botones */
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border: none;
+      border-radius: 11px;
+      cursor: pointer;
+      flex: 0 0 auto;
+      user-select: none;
+      touch-action: none;
+      transition: background-color 150ms var(--ease-expo),
+                  transform 140ms var(--ease-spring),
+                  box-shadow 150ms var(--ease-expo);
+    }
+
+    .btn-action {
+      background: var(--olist-primary);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(237, 87, 0, 0.28);
+    }
+
+    .btn-action:hover {
+      background: var(--olist-primary-dark);
+      box-shadow: 0 5px 14px rgba(184, 66, 0, 0.36);
+      transform: scale(1.06);
+    }
+
+    .btn-action:active,
+    .btn-action.holding {
+      transform: scale(0.94);
+    }
+
+    .btn-action.holding {
+      box-shadow: 0 0 0 6px rgba(237, 87, 0, 0.24);
+    }
+
+    .btn-cancel {
+      display: none;
+      background: var(--olist-error-tint);
+      color: var(--olist-error);
+    }
+
+    .btn-cancel:hover {
+      background: #fbd0d0;
+      transform: scale(1.05);
+    }
+
+    .pill.recording.handsfree .btn-cancel {
+      display: inline-flex;
+    }
+
+    .icon {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      transition: opacity 160ms var(--ease-expo), transform 180ms var(--ease-spring);
+    }
+
+    .icon-send {
+      opacity: 0;
+      transform: scale(0.65) rotate(-18deg);
+    }
+
+    .icon-mic {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .btn-action.mode-send .icon-send {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+
+    .btn-action.mode-send .icon-mic {
+      opacity: 0;
+      transform: scale(0.65) rotate(18deg);
+    }
+
+    .error-msg {
+      display: none;
+      margin: 6px 4px 0 4px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: var(--olist-error-tint);
+      color: var(--olist-error);
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .error-msg.visible {
+      display: block;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="dock" id="dock">
+    <div class="pill" id="pill">
+      <textarea
+        id="input"
+        class="text-area"
+        rows="1"
+        maxlength="400"
+        placeholder="Ej.: ¿qué región tiene más entregas tardías?"
+        aria-label="Escribí tu pregunta"
+      ></textarea>
+
+      <div class="rec-strip" aria-live="polite">
+        <span class="rec-dot"></span>
+        <span class="rec-timer" id="recTimer">0:00</span>
+        <div class="rec-bars" id="recBars"></div>
+        <span class="rec-hint" id="recHint">Soltá para enviar</span>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-cancel"
+        id="btnCancel"
+        title="Cancelar grabación (Esc)"
+        aria-label="Cancelar grabación"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-action"
+        id="btnAction"
+        title="Tocá para grabar o mantené apretado"
+        aria-label="Grabar pregunta por voz"
+      >
+        <!-- Ícono micrófono -->
+        <svg class="icon icon-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+          <line x1="12" y1="19" x2="12" y2="23"></line>
+          <line x1="8" y1="23" x2="16" y2="23"></line>
+        </svg>
+        <!-- Ícono enviar -->
+        <svg class="icon icon-send" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.993.993 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="error-msg" id="errorMsg" role="alert"></div>
+  </div>
+
+  <script>
+    (function () {
+      const HOLD_THRESHOLD_MS = 300;
+      const TARGET_SAMPLE_RATE = 16000;
+      const NUM_BARS = 14;
+
+      const dock = document.getElementById("dock");
+      const pill = document.getElementById("pill");
+      const input = document.getElementById("input");
+      const btnAction = document.getElementById("btnAction");
+      const btnCancel = document.getElementById("btnCancel");
+      const recTimer = document.getElementById("recTimer");
+      const recBars = document.getElementById("recBars");
+      const recHint = document.getElementById("recHint");
+      const errorMsg = document.getElementById("errorMsg");
+
+      const bars = [];
+      for (let i = 0; i < NUM_BARS; i++) {
+        const b = document.createElement("span");
+        b.className = "rec-bar";
+        recBars.appendChild(b);
+        bars.push(b);
+      }
+
+      // Estado de grabación
+      let isRecording = false;
+      let isHandsFree = false;
+      let pointerDownActive = false;
+      let pressStartMs = 0;
+      let pressTimer = null;
+      let recStartMs = 0;
+      let timerInterval = null;
+      let rafId = null;
+      let mediaStream = null;
+      let audioCtx = null;
+      let processorNode = null;
+      let analyserNode = null;
+      let pcmChunks = [];
+      let sourceSampleRate = 48000;
+      let isDisabled = false;
+
+      // --- Protocolo Streamlit Component API ---
+      function postStreamlit(type, payload) {
+        window.parent.postMessage(
+          Object.assign({ isStreamlitMessage: true, type: type }, payload || {}),
+          "*"
+        );
+      }
+
+      function syncHeight() {
+        const h = Math.ceil(dock.getBoundingClientRect().height) + 4;
+        postStreamlit("streamlit:setFrameHeight", { height: Math.max(72, h) });
+      }
+
+      function emitValue(value) {
+        postStreamlit("streamlit:setComponentValue", { value: value });
+      }
+
+      function makeId() {
+        if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+        return String(Date.now()) + "-" + Math.random().toString(16).slice(2);
+      }
+
+      window.addEventListener("message", function (event) {
+        const data = event.data;
+        if (!data || data.type !== "streamlit:render") return;
+        const args = data.args || {};
+        if (typeof args.placeholder === "string") {
+          input.placeholder = args.placeholder;
+        }
+        if (typeof args.max_chars === "number" && args.max_chars > 0) {
+          input.maxLength = args.max_chars;
+        }
+        isDisabled = Boolean(args.disabled);
+        pill.classList.toggle("disabled", isDisabled);
+        input.disabled = isDisabled;
+        syncHeight();
+      });
+
+      // --- UI helpers ---
+      function showError(msg) {
+        errorMsg.textContent = msg;
+        errorMsg.classList.add("visible");
+        syncHeight();
+        window.setTimeout(clearError, 4500);
+      }
+
+      function clearError() {
+        if (!errorMsg.classList.contains("visible")) return;
+        errorMsg.textContent = "";
+        errorMsg.classList.remove("visible");
+        syncHeight();
+      }
+
+      function hasText() {
+        return input.value.trim().length > 0;
+      }
+
+      function updateActionMode() {
+        const showSend = isRecording ? isHandsFree : hasText();
+        btnAction.classList.toggle("mode-send", showSend);
+        if (isRecording) {
+          btnAction.title = isHandsFree ? "Enviar audio" : "Soltá para enviar";
+          btnAction.setAttribute("aria-label", isHandsFree ? "Enviar audio" : "Grabando audio");
+        } else if (showSend) {
+          btnAction.title = "Enviar pregunta (Enter)";
+          btnAction.setAttribute("aria-label", "Enviar pregunta");
+        } else {
+          btnAction.title = "Tocá para grabar o mantené apretado";
+          btnAction.setAttribute("aria-label", "Grabar pregunta por voz");
+        }
+      }
+
+      function autoResizeTextarea() {
+        input.style.height = "auto";
+        input.style.height = Math.min(input.scrollHeight, 112) + "px";
+        syncHeight();
+      }
+
+      function submitText() {
+        const texto = input.value.trim();
+        if (!texto || isDisabled) return;
+        clearError();
+        input.value = "";
+        autoResizeTextarea();
+        updateActionMode();
+        emitValue({ id: makeId(), tipo: "texto", texto: texto });
+      }
+
+      // --- Codificación WAV 16-bit PCM mono 16 kHz ---
+      function downsampleBuffer(buffer, inRate, outRate) {
+        if (outRate >= inRate) return buffer;
+        const ratio = inRate / outRate;
+        const newLength = Math.max(1, Math.round(buffer.length / ratio));
+        const result = new Float32Array(newLength);
+        let offsetResult = 0;
+        let offsetBuffer = 0;
+        while (offsetResult < result.length) {
+          const nextOffset = Math.min(buffer.length, Math.round((offsetResult + 1) * ratio));
+          let acc = 0;
+          let count = 0;
+          for (let i = offsetBuffer; i < nextOffset; i++) {
+            acc += buffer[i];
+            count++;
+          }
+          result[offsetResult] = count > 0 ? acc / count : 0;
+          offsetResult++;
+          offsetBuffer = nextOffset;
+        }
+        return result;
+      }
+
+      function encodeWavBase64(chunks, inRate) {
+        let totalLen = 0;
+        for (let i = 0; i < chunks.length; i++) totalLen += chunks[i].length;
+        const merged = new Float32Array(totalLen);
+        let offset = 0;
+        for (let i = 0; i < chunks.length; i++) {
+          merged.set(chunks[i], offset);
+          offset += chunks[i].length;
+        }
+        const samples = downsampleBuffer(merged, inRate, TARGET_SAMPLE_RATE);
+        const sampleRate = Math.min(inRate, TARGET_SAMPLE_RATE);
+        const byteLength = 44 + samples.length * 2;
+        const buffer = new ArrayBuffer(byteLength);
+        const view = new DataView(buffer);
+
+        function writeStr(pos, str) {
+          for (let i = 0; i < str.length; i++) view.setUint8(pos + i, str.charCodeAt(i));
+        }
+
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + samples.length * 2, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true); // PCM
+        view.setUint16(22, 1, true); // Mono
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, samples.length * 2, true);
+
+        let pos = 44;
+        for (let i = 0; i < samples.length; i++) {
+          const s = Math.max(-1, Math.min(1, samples[i]));
+          view.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+          pos += 2;
+        }
+
+        const bytes = new Uint8Array(buffer);
+        let binary = "";
+        const step = 0x8000;
+        for (let i = 0; i < bytes.length; i += step) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+        }
+        return btoa(binary);
+      }
+
+      // --- Grabación de audio ---
+      function formatTime(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        return m + ":" + (s < 10 ? "0" : "") + s;
+      }
+
+      function animateBars() {
+        if (!isRecording || !analyserNode) return;
+        const freq = new Uint8Array(analyserNode.frequencyBinCount);
+        analyserNode.getByteFrequencyData(freq);
+        const stride = Math.max(1, Math.floor(freq.length / (NUM_BARS * 2)));
+        for (let i = 0; i < NUM_BARS; i++) {
+          const val = freq[i * stride] || 0;
+          const h = Math.max(4, Math.round((val / 255) * 22));
+          bars[i].style.height = h + "px";
+        }
+        rafId = window.requestAnimationFrame(animateBars);
+      }
+
+      function cleanupAudio() {
+        if (pressTimer) {
+          clearTimeout(pressTimer);
+          pressTimer = null;
+        }
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        if (processorNode) {
+          try { processorNode.disconnect(); } catch (_) {}
+          processorNode.onaudioprocess = null;
+          processorNode = null;
+        }
+        if (analyserNode) {
+          try { analyserNode.disconnect(); } catch (_) {}
+          analyserNode = null;
+        }
+        if (mediaStream) {
+          mediaStream.getTracks().forEach(function (t) { t.stop(); });
+          mediaStream = null;
+        }
+        if (audioCtx) {
+          try { audioCtx.close(); } catch (_) {}
+          audioCtx = null;
+        }
+        isRecording = false;
+        isHandsFree = false;
+        pointerDownActive = false;
+        pill.classList.remove("recording", "handsfree");
+        btnAction.classList.remove("holding");
+        bars.forEach(function (b) { b.style.height = "4px"; });
+        updateActionMode();
+        syncHeight();
+      }
+
+      async function startRecording() {
+        if (isRecording || isDisabled) return;
+        clearError();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showError("Tu navegador no soporta grabación de audio en este contexto.");
+          return;
+        }
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch (err) {
+          pointerDownActive = false;
+          btnAction.classList.remove("holding");
+          showError("No se pudo acceder al micrófono. Verificá el permiso en el navegador.");
+          return;
+        }
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioCtx();
+        if (audioCtx.state === "suspended") {
+          try { await audioCtx.resume(); } catch (_) {}
+        }
+        sourceSampleRate = audioCtx.sampleRate || 48000;
+        pcmChunks = [];
+
+        const source = audioCtx.createMediaStreamSource(mediaStream);
+        analyserNode = audioCtx.createAnalyser();
+        analyserNode.fftSize = 64;
+        processorNode = audioCtx.createScriptProcessor(4096, 1, 1);
+        processorNode.onaudioprocess = function (e) {
+          if (!isRecording) return;
+          const ch = e.inputBuffer.getChannelData(0);
+          pcmChunks.push(new Float32Array(ch));
+        };
+
+        source.connect(analyserNode);
+        analyserNode.connect(processorNode);
+        processorNode.connect(audioCtx.destination);
+
+        isRecording = true;
+        recStartMs = performance.now();
+        recTimer.textContent = "0:00";
+        pill.classList.add("recording");
+
+        // Si el usuario ya soltó mientras se concedía el permiso (tap corto), pasar a manos libres
+        if (!pointerDownActive) {
+          enterHandsFree();
+        } else {
+          recHint.textContent = "Soltá para enviar";
+          btnAction.classList.add("holding");
+        }
+
+        updateActionMode();
+        syncHeight();
+
+        timerInterval = window.setInterval(function () {
+          recTimer.textContent = formatTime(performance.now() - recStartMs);
+        }, 250);
+        animateBars();
+      }
+
+      function enterHandsFree() {
+        isHandsFree = true;
+        pill.classList.add("handsfree");
+        btnAction.classList.remove("holding");
+        recHint.textContent = "Grabando…";
+        updateActionMode();
+      }
+
+      function stopAndSendRecording() {
+        if (!isRecording) return;
+        const chunksCopy = pcmChunks.slice();
+        const rateCopy = sourceSampleRate;
+        const durMs = performance.now() - recStartMs;
+        cleanupAudio();
+
+        if (chunksCopy.length === 0 || durMs < 250) {
+          showError("El audio fue demasiado corto. Intentá grabar nuevamente.");
+          return;
+        }
+        const wavB64 = encodeWavBase64(chunksCopy, rateCopy);
+        emitValue({ id: makeId(), tipo: "audio", audio_b64: wavB64 });
+      }
+
+      function cancelRecording() {
+        if (!isRecording) return;
+        cleanupAudio();
+      }
+
+      // --- Eventos de texto y botones ---
+      input.addEventListener("input", function () {
+        clearError();
+        autoResizeTextarea();
+        updateActionMode();
+      });
+
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          submitText();
+        }
+      });
+
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && isRecording) {
+          e.preventDefault();
+          cancelRecording();
+        }
+      });
+
+      btnCancel.addEventListener("click", function () {
+        cancelRecording();
+      });
+
+      // Gesto híbrido en el botón principal:
+      // - Con texto: envía texto.
+      // - Grabando manos libres: envía audio.
+      // - Vacío: pointerdown inicia grabación; tap <300ms queda manos libres; hold >=300ms envía al soltar.
+      btnAction.addEventListener("pointerdown", function (e) {
+        if (isDisabled) return;
+        if (e.button !== undefined && e.button !== 0) return;
+
+        if (isRecording) {
+          if (isHandsFree) {
+            e.preventDefault();
+            stopAndSendRecording();
+          }
+          return;
+        }
+
+        if (hasText()) {
+          e.preventDefault();
+          submitText();
+          return;
+        }
+
+        e.preventDefault();
+        pointerDownActive = true;
+        pressStartMs = performance.now();
+        try { btnAction.setPointerCapture(e.pointerId); } catch (_) {}
+        startRecording();
+      });
+
+      btnAction.addEventListener("pointerup", function (e) {
+        if (!pointerDownActive) return;
+        pointerDownActive = false;
+        try { btnAction.releasePointerCapture(e.pointerId); } catch (_) {}
+        const heldMs = performance.now() - pressStartMs;
+
+        if (!isRecording) {
+          // Permiso de micrófono aún pendiente: al resolverse entrará en manos libres
+          return;
+        }
+
+        if (heldMs < HOLD_THRESHOLD_MS) {
+          enterHandsFree();
+        } else {
+          stopAndSendRecording();
+        }
+      });
+
+      btnAction.addEventListener("pointercancel", function () {
+        if (!pointerDownActive) return;
+        pointerDownActive = false;
+        cancelRecording();
+      });
+
+      // Inicialización
+      updateActionMode();
+      postStreamlit("streamlit:componentReady", { apiVersion: 1 });
+      syncHeight();
+    })();
+  </script>
+</body>
+</html>

@@ -6,11 +6,12 @@ import pandas as pd
 import streamlit as st
 
 from nucleo.agente import Resultado, obtener_cache, registrar, responder
+from nucleo.barra_chat import barra_chat
 from nucleo.config import cargar
 from nucleo.estilos import colores_para_series, html_pensando_ia
 from nucleo.limites import Limitador
 from nucleo.llm import ClienteLLM
-from nucleo.transcripcion import ErrorTranscripcion, TranscriptorAudio, huella_audio
+from nucleo.transcripcion import ErrorTranscripcion, TranscriptorAudio
 
 cfg = cargar()
 
@@ -41,8 +42,7 @@ def _limitador() -> Limitador:
 
 st.session_state.setdefault("sesion_id", uuid.uuid4().hex)
 st.session_state.setdefault("chat", [])
-st.session_state.setdefault("audio_turno", 0)
-st.session_state.setdefault("ultimo_audio_hash", "")
+st.session_state.setdefault("ultimo_evento_barra_id", "")
 
 
 def _df(res: Resultado) -> pd.DataFrame:
@@ -162,22 +162,20 @@ error_audio = st.session_state.pop("error_audio", None)
 if error_audio:
     st.warning(error_audio, icon=":material/mic_off:")
 
-audio = st.audio_input(
-    "Preguntar por voz (español)",
-    key=f"audio_pregunta_{st.session_state['audio_turno']}",
-    help="Grabá tu pregunta y al detener la grabación se transcribe y envía automáticamente.",
+evento = barra_chat(
+    "Ej.: ¿qué región tiene más entregas tardías?",
+    max_chars=400,
+    key="barra_chat_asistente",
 )
 
-pregunta = st.chat_input("Ej.: ¿qué región tiene más entregas tardías?", max_chars=400)
-pregunta = pregunta or st.session_state.pop("pendiente", None)
+pregunta = st.session_state.pop("pendiente", None)
 cupo_validado = False
 
-if not pregunta and audio is not None:
-    audio_bytes = audio.getvalue()
-    huella = huella_audio(audio_bytes)
-    if huella != st.session_state["ultimo_audio_hash"]:
-        st.session_state["ultimo_audio_hash"] = huella
-        st.session_state["audio_turno"] += 1
+if not pregunta and evento is not None and evento.evento_id != st.session_state["ultimo_evento_barra_id"]:
+    st.session_state["ultimo_evento_barra_id"] = evento.evento_id
+    if evento.tipo == "texto":
+        pregunta = evento.texto
+    else:
         ok, motivo = _limitador().permitir(st.session_state["sesion_id"])
         if not ok:
             st.session_state["error_audio"] = motivo
@@ -188,7 +186,7 @@ if not pregunta and audio is not None:
             unsafe_allow_html=True,
         )
         try:
-            pregunta = _transcriptor().transcribir(audio_bytes)
+            pregunta = _transcriptor().transcribir(evento.audio_bytes)
             cupo_validado = True
         except ErrorTranscripcion as exc:
             st.session_state["error_audio"] = str(exc)
