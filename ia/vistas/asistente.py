@@ -11,7 +11,6 @@ from nucleo.config import cargar
 from nucleo.estilos import colores_para_series, html_pensando_ia
 from nucleo.limites import Limitador
 from nucleo.llm import ClienteLLM
-from nucleo.transcripcion import ErrorTranscripcion, TranscriptorAudio
 
 cfg = cargar()
 
@@ -28,11 +27,6 @@ SUGERIDAS = [
 @st.cache_resource
 def _llm() -> ClienteLLM:
     return ClienteLLM(cfg.model_id, cfg.region)
-
-
-@st.cache_resource
-def _transcriptor() -> TranscriptorAudio:
-    return TranscriptorAudio(cfg.region, cfg.transcribe_idioma)
 
 
 @st.cache_resource
@@ -158,52 +152,26 @@ prefill = st.session_state.pop("pregunta_sugerida", None)
 if prefill:
     st.info(f"Escribí tu pregunta. Sugerencia: «{prefill}…»", icon=":material/lightbulb:")
 
-error_audio = st.session_state.pop("error_audio", None)
-if error_audio:
-    st.warning(error_audio, icon=":material/mic_off:")
-
 evento = barra_chat(
     "Ej.: ¿qué región tiene más entregas tardías?",
     max_chars=400,
+    lang="es-AR",
     key="barra_chat_asistente",
 )
 
 pregunta = st.session_state.pop("pendiente", None)
-cupo_validado = False
 
 if not pregunta and evento is not None and evento.evento_id != st.session_state["ultimo_evento_barra_id"]:
     st.session_state["ultimo_evento_barra_id"] = evento.evento_id
     if evento.tipo == "texto":
         pregunta = evento.texto
-    else:
-        ok, motivo = _limitador().permitir(st.session_state["sesion_id"])
-        if not ok:
-            st.session_state["error_audio"] = motivo
-            st.rerun()
-        estado_voz = st.empty()
-        estado_voz.markdown(
-            html_pensando_ia(("Transcribiendo tu pregunta de voz…",)),
-            unsafe_allow_html=True,
-        )
-        try:
-            pregunta = _transcriptor().transcribir(evento.audio_bytes)
-            cupo_validado = True
-        except ErrorTranscripcion as exc:
-            st.session_state["error_audio"] = str(exc)
-            st.rerun()
-        finally:
-            estado_voz.empty()
 
 if pregunta:
     with st.chat_message("user"):
         st.markdown(pregunta)
     with st.chat_message("assistant"):
         en_cache = not st.session_state["chat"] and obtener_cache(pregunta) is not None
-        ok, motivo = (
-            (True, "")
-            if (en_cache or cupo_validado)
-            else _limitador().permitir(st.session_state["sesion_id"])
-        )
+        ok, motivo = (True, "") if en_cache else _limitador().permitir(st.session_state["sesion_id"])
         if not ok:
             st.warning(motivo)
         else:

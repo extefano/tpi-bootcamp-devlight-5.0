@@ -56,6 +56,7 @@ def barra_chat(
     placeholder: str,
     *,
     max_chars: int = 400,
+    lang: str = "es-AR",
     disabled: bool = False,
     key: str = "barra_chat_olist",
 ) -> EventoBarraChat | None:
@@ -63,6 +64,7 @@ def barra_chat(
     raw = _componente_barra(
         placeholder=placeholder,
         max_chars=max_chars,
+        lang=lang,
         disabled=disabled,
         key=key,
         default=None,
