@@ -200,3 +200,31 @@ def test_config_carga_idioma_transcribe(monkeypatch):
 
     monkeypatch.setenv("IA_TRANSCRIBE_IDIOMA", "es-ES")
     assert mod_config.cargar().transcribe_idioma == "es-ES"
+
+
+def test_decodificar_evento_barra_texto_audio_e_invalidos():
+    import base64
+    from pathlib import Path
+    from nucleo.barra_chat import EventoBarraChat, decodificar_evento_barra
+
+    ev_txt = decodificar_evento_barra({"id": "e1", "tipo": "texto", "texto": "  hola olist  "})
+    assert ev_txt == EventoBarraChat(evento_id="e1", tipo="texto", texto="hola olist")
+
+    wav_bytes = _generar_wav([100, -100, 200], sample_rate=16000)
+    b64 = base64.b64encode(wav_bytes).decode("ascii")
+    ev_aud = decodificar_evento_barra({"id": "e2", "tipo": "audio", "audio_b64": b64})
+    assert ev_aud == EventoBarraChat(evento_id="e2", tipo="audio", audio_bytes=wav_bytes)
+
+    assert decodificar_evento_barra(None) is None
+    assert decodificar_evento_barra({"id": "", "tipo": "texto", "texto": "hola"}) is None
+    assert decodificar_evento_barra({"id": "e3", "tipo": "texto", "texto": "   "}) is None
+    assert decodificar_evento_barra({"id": "e4", "tipo": "otro"}) is None
+    assert decodificar_evento_barra({"id": "e5", "tipo": "audio", "audio_b64": "no-es-base64!!!"}) is None
+    assert decodificar_evento_barra({"id": "e6", "tipo": "audio", "audio_b64": ""}) is None
+
+    frontend_html = Path(__file__).resolve().parent.parent / "nucleo" / "barra_chat" / "frontend" / "index.html"
+    assert frontend_html.is_file()
+    html = frontend_html.read_text(encoding="utf-8")
+    assert "streamlit:componentReady" in html
+    assert "streamlit:setComponentValue" in html
+

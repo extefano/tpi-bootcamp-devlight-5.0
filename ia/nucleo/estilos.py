@@ -1173,27 +1173,38 @@ def construir_css(modo: str = "app") -> str:
         animation: olistBlurFadeUp 340ms var(--olist-ease-expo) 90ms both;
     }}
 
-    /* Entrada de audio del Asistente IA */
-    [data-testid="stAudioInput"] {{
-        background-color: var(--olist-surface);
-        border: 1px solid var(--olist-border);
-        border-radius: 12px;
-        padding: 0.65rem 0.9rem;
-        box-shadow: 0 2px 10px rgba(42, 26, 18, 0.04);
-        transition: border-color var(--olist-dur-fast) var(--olist-ease-expo),
-                    box-shadow var(--olist-dur-base) var(--olist-ease-expo);
+    /* Dock inferior fijo para la barra custom estilo WhatsApp (texto + micrófono) */
+    [data-testid="stMainBlockContainer"]:has(iframe[title*="barra_chat_olist"]),
+    [data-testid="stMainBlockContainer"]:has(iframe[src*="barra_chat_olist"]) {{
+        padding-bottom: 6.5rem !important;
     }}
 
-    [data-testid="stAudioInput"]:hover,
-    [data-testid="stAudioInput"]:focus-within {{
-        border-color: var(--olist-ia);
-        box-shadow: 0 4px 14px rgba(142, 68, 143, 0.12);
+    div[data-testid="stElementContainer"]:has(iframe[title*="barra_chat_olist"]),
+    div[data-testid="stElementContainer"]:has(iframe[src*="barra_chat_olist"]) {{
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        z-index: 99 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0.4rem clamp(1rem, 4vw, 5rem) 0.55rem clamp(1rem, 4vw, 5rem) !important;
+        background: linear-gradient(
+            180deg,
+            rgba(251, 246, 241, 0) 0%,
+            rgba(244, 231, 218, 0.92) 24%,
+            rgba(244, 231, 218, 0.98) 100%
+        ) !important;
+        border-top: 1px solid rgba(201, 153, 109, 0.35);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
     }}
 
-    [data-testid="stAudioInput"] label p {{
-        color: var(--olist-ia-dark) !important;
-        font-weight: 600 !important;
-        font-size: 0.84rem !important;
+    div[data-testid="stElementContainer"]:has(iframe[title*="barra_chat_olist"]) iframe,
+    div[data-testid="stElementContainer"]:has(iframe[src*="barra_chat_olist"]) iframe {{
+        width: 100% !important;
+        border: none !important;
+        background-color: transparent !important;
     }}
 
     /* Alertas semánticas */
