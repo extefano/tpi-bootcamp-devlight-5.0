@@ -19,6 +19,7 @@ class Config:
     preguntas_por_minuto: int
     tope_diario: int
     log_dir: str
+    transcribe_idioma: str = "es-US"
 
 
 def _dsn(db: str) -> str:
@@ -41,4 +42,5 @@ def cargar() -> Config:
         preguntas_por_minuto=int(os.environ.get("IA_PREGUNTAS_POR_MINUTO", "6")),
         tope_diario=int(os.environ.get("IA_TOPE_DIARIO", "400")),
         log_dir=os.environ.get("IA_LOG_DIR", "/app/logs"),
+        transcribe_idioma=os.environ.get("IA_TRANSCRIBE_IDIOMA", "es-US"),
     )

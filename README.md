@@ -11,9 +11,9 @@ Plataforma analítica end-to-end sobre el dataset público de comercio electrón
 
 ## Arquitectura general
 
-![Diagrama de arquitectura](docs/arquitectura/export/diagrama.png)
+![Diagrama de arquitectura](docs/arquitectura/export/propuesta-b-completo.png)
 
-Diagrama editable, versión animada e instrucciones en [docs/arquitectura](docs/arquitectura/README.md). Detalle de componentes y flujos:
+Diagrama editable ([`propuesta-b-completo.svg`](docs/arquitectura/propuesta-b-completo.svg)) e instrucciones en [docs/arquitectura](docs/arquitectura/README.md). Detalle de componentes y flujos:
 
 ```mermaid
 flowchart LR
@@ -161,7 +161,7 @@ El repositorio cuenta con dos pipelines automatizados en `.github/workflows/`:
 │   ├── docker/              # Docker Compose (DW, Metabase, Portal, Asistente, Caddy)
 │   ├── terraform/           # Plantillas IaC de referencia (EC2, S3, Lambda, IAM, Budgets)
 │   └── ansible/             # Playbook de referencia para aprovisionamiento
-├── docs/arquitectura/       # Diagrama de arquitectura editable (SVG), versión animada (HTML) y exportes
+├── docs/arquitectura/       # Diagrama de arquitectura oficial (Opción B, SVG + PNG), versión anterior animada (HTML) y exportes
 ├── docs/tutoriales/         # Guías operativas (AWS ClickOps, GitHub CLI para agentes)
 ├── propuestas/              # Evaluación inicial de datasets
 ├── CONTEXTO_AGENTES.md      # Contexto técnico de Supabase y entorno para colaboradores

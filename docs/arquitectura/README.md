@@ -1,18 +1,19 @@
 # Diagrama de Arquitectura — Olist Analytics
 
-El diagrama de arquitectura del proyecto ya **no depende de Canva**. La fuente oficial es
-**`diagrama.svg`**: un SVG legible y editable, con texto real, íconos como archivos, flechas con
-nombre y fondo vectorial. Se reconstruyó a partir del diseño original de Canva y se ve idéntico:
-en la comparación píxel a píxel difiere el 1,6 % de los píxeles, casi todo antialiasing de texto.
+El diagrama de arquitectura **oficial** es la **Opción B (todo en uno)**: [`propuesta-b-completo.svg`](propuesta-b-completo.svg),
+con la arquitectura de datos y la franja de despliegue en una sola lámina. Suma lo que hoy tiene el proyecto: portal web
+(Caddy + Streamlit + Metabase), asistente con Amazon Bedrock, monitoreo con CloudWatch, Security Group y despliegue con GitHub Actions.
+Convenciones: **línea continua = datos**, **línea punteada = llamadas y notificaciones**, flechas de un solo sentido,
+**naranja = AWS** y **gris oscuro = fuera de AWS**.
 
-![Diagrama de arquitectura](export/diagrama.png)
+![Diagrama de arquitectura (Opción B)](export/propuesta-b-completo.png)
 
-## Propuestas de rediseño (v2, en revisión del equipo)
+## Versión anterior y otra opción descartada
 
-Dos opciones que suman lo que hoy tiene el proyecto: portal web (Caddy + Streamlit + Metabase), asistente con
-Amazon Bedrock, monitoreo con CloudWatch, Security Group y despliegue con GitHub Actions. Convenciones:
-**línea continua = datos**, **línea punteada = llamadas y notificaciones**, flechas de un solo sentido,
-**naranja = AWS** y **gris oscuro = fuera de AWS**. `diagrama.svg` sigue siendo el oficial hasta que el equipo elija.
+`diagrama.svg` (versión original, reconstruida desde Canva) ya **no es el diagrama oficial**: se conserva porque de él sale la capa base
+de `arquitectura-olist-animada.html`. La **Opción A** (dos láminas) quedó como alternativa descartada.
+
+![Versión anterior](export/diagrama.png)
 
 **Opción A — dos láminas:** arquitectura de datos ([`propuesta-a-datos.svg`](propuesta-a-datos.svg)) + despliegue aparte ([`propuesta-a-deployment.svg`](propuesta-a-deployment.svg)).
 
@@ -20,15 +21,18 @@ Amazon Bedrock, monitoreo con CloudWatch, Security Group y despliegue con GitHub
 
 ![Opción A: deployment](export/propuesta-a-deployment.png)
 
-**Opción B — todo en uno:** [`propuesta-b-completo.svg`](propuesta-b-completo.svg), con la franja de despliegue abajo.
+**Opción A — dos láminas:** arquitectura de datos ([`propuesta-a-datos.svg`](propuesta-a-datos.svg)) + despliegue aparte ([`propuesta-a-deployment.svg`](propuesta-a-deployment.svg)).
 
-![Opción B: todo en uno](export/propuesta-b-completo.png)
+![Opción A: arquitectura de datos](export/propuesta-a-datos.png)
+
+![Opción A: deployment](export/propuesta-a-deployment.png)
 
 ## Archivos
 
 | Archivo | Qué es |
 |---|---|
-| **`diagrama.svg`** | **Fuente de verdad.** Es lo único que se edita. |
+| **`propuesta-b-completo.svg`** | **Diagrama oficial** (Opción B). Es la fuente que se edita; su PNG está en `export/propuesta-b-completo.png` |
+| `diagrama.svg` | Versión anterior. Alimenta la capa base del HTML animado (sección siguiente) |
 | `assets/` | Íconos PNG (`aws-lambda.png`, `amazon-s3.png`…), fuente Poppins (licencia OFL en `assets/fonts/OFL.txt`) y SVG originales descargados (`assets/svg/`) |
 | `arquitectura-olist-animada.html` | Versión interactiva y animada, sin conexión ni CDN: flujos animados, filtros, clics por componente y simulación ELT. Su capa base (`#diagrama-base`) **se genera** desde `diagrama.svg` |
 | `export/diagrama.png` | PNG 4096 × 3072, para el informe y las presentaciones |
