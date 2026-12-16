@@ -52,6 +52,25 @@ services:
     networks:
       - olist-net
 
+  etl:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.etl
+    container_name: olist-etl
+    depends_on:
+      postgres-dw:
+        condition: service_healthy
+    environment:
+      DW_POSTGRES_HOST: postgres-dw
+    volumes:
+      - ../../.env:/app/.env:ro
+      - ./.env:/app/infra/docker/.env:ro
+      - ../../data/bronze:/app/data/bronze
+    networks:
+      - olist-net
+    profiles:
+      - etl
+
 networks:
   olist-net:
     driver: bridge

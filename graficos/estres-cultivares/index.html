@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TERRA-REF · Cultivares de sorgo bajo estrés hídrico</title>
+<style>
+:root{color-scheme:light;--plano:#f9f9f7;--sup:#fcfcfb;--sup2:#f1f0ec;--tinta:#0b0b0b;--tinta2:#52514e;--tenue:#898781;--grilla:#e1e0d9;--borde:rgba(11,11,11,.12);--a:#2a78d6;--b:#eb6834}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--plano:#0d0d0d;--sup:#1a1a19;--sup2:#232322;--tinta:#fff;--tinta2:#c3c2b7;--tenue:#898781;--grilla:#2c2c2a;--borde:rgba(255,255,255,.12);--a:#3987e5;--b:#d95926}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plano);color:var(--tinta);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:880px;margin:0 auto;padding:32px 16px 64px}
+h1{margin:0 0 8px;font-size:30px;line-height:1.2}
+h2{margin:44px 0 4px;font-size:21px;line-height:1.3}
+.lede{font-size:17px;color:var(--tinta2);margin:0 0 20px}
+.sub{color:var(--tinta2);margin:0 0 10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:22px 0}
+.tile,.card{background:var(--sup);border:1px solid var(--borde);border-radius:10px;padding:14px 16px}
+.tile b{display:block;font-size:30px;font-variant-numeric:tabular-nums}
+.tile span{color:var(--tinta2);font-size:13px}
+.card{margin:10px 0}
+.aviso{background:var(--sup2);border:1px solid var(--borde);border-radius:8px;padding:10px 14px;margin:14px 0;color:var(--tinta2)}
+.leyenda{display:flex;flex-wrap:wrap;gap:14px;margin:4px 0 6px;color:var(--tinta2);font-size:13px}
+.leyenda span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.dos{grid-template-columns:1fr}}
+svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--tinta2);font-size:12px}
+svg .eje{fill:var(--tenue);font-variant-numeric:tabular-nums}
+svg .val{fill:var(--tinta);font-variant-numeric:tabular-nums}
+.gr{stroke:var(--grilla)}
+.ref{stroke:var(--tenue);stroke-dasharray:4 4}
+.cx{stroke:var(--tenue);stroke-dasharray:3 3}
+details{margin-top:8px;font-size:13px}
+summary{cursor:pointer;color:var(--tinta2)}
+.tabla{max-height:220px;overflow:auto;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:3px 8px;border-bottom:1px solid var(--grilla);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{position:sticky;top:0;background:var(--sup)}
+.nota{font-size:13px;color:var(--tinta2);margin:4px 0}
+ol.rec{padding-left:20px}ol.rec li{margin:8px 0}
+code{background:var(--sup2);padding:1px 5px;border-radius:4px;font-size:13px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--sup);border:1px solid var(--borde);border-radius:8px;padding:8px 11px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:13px;min-width:150px}
+#tip b{display:block;margin-bottom:3px}
+#tip i{display:inline-block;width:10px;height:3px;margin-right:6px;vertical-align:middle}
+footer{margin-top:40px;color:var(--tinta2);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Cuando faltó agua, casi todos los cultivares de sorgo perdieron cobertura, pero no hay un orden confiable de tolerancia</h1>
+  <p class="lede">En 2017 se suspendió el riego en agosto, en dos ventanas distintas. La cobertura del canopeo lo muestra con claridad. Lo que no se sostiene es decir qué cultivar aguanta mejor.</p>
+  <div class="aviso"><b>Sobre «año húmedo» y «año con estrés»:</b> 2018 fue la temporada con riego normal (el tratamiento de control) y 2017 la del riego suspendido. Llovió muy poco en las dos: al día 112 de cada temporada se habían acumulado 34,8 mm en 2017 y 5,1 mm en 2018. Por eso hablo de «riego normal» y no de año húmedo.</div>
+</header>
+
+<section class="tiles">
+  <div class="tile"><b>−13 puntos</b><span>cobertura perdida, en promedio, por el grupo sin riego en la primera sequía (1 al 14 de agosto)</span></div>
+  <div class="tile"><b>170 de 185</b><span>cultivares que perdieron cobertura en esa primera sequía</span></div>
+  <div class="tile"><b>9 de 10</b><span>de los más afectados en la primera sequía sufrieron menos que el promedio en la segunda</span></div>
+</section>
+
+<h2>1. El estrés se nota en la cobertura, y se nota en cada ventana</h2>
+<p class="sub">Cobertura promedio del canopeo, 25 de julio al 31 de agosto de 2017. Cada grupo de parcelas tuvo el riego suspendido en una ventana distinta, así que cada uno sirve de referencia del otro.</p>
+<div class="card">
+  <div class="leyenda"><span style="--c:var(--a)">Sin riego del 1 al 14 de agosto (tratamiento 1)</span><span style="--c:var(--b)">Sin riego del 15 al 30 de agosto (tratamiento 2)</span></div>
+  <div id="c1"></div>
+  <p class="nota">Las zonas sombreadas marcan cada ventana sin riego. La caída del 10 de agosto afecta a los dos grupos por igual (probablemente por las condiciones de la toma), por eso importa la diferencia entre ellos. Solo se usaron días con casi todas las parcelas medidas. La altura, en cambio, casi no cambió: menos de 7 cm de diferencia.</p>
+</div>
+
+<h2 id="h2"></h2>
+<p class="sub">Cuánta cobertura perdió cada cultivar frente al otro grupo, descontando la diferencia que ya había antes del estrés (25 al 28 de julio). Valores positivos significan pérdida.</p>
+<div class="dos">
+  <div class="card"><h3 style="margin:0 0 4px;font-size:15px">Primera sequía (1 al 14 de agosto)</h3><div id="c2a"></div></div>
+  <div class="card"><h3 style="margin:0 0 4px;font-size:15px">Segunda sequía (15 al 30 de agosto)</h3><div id="c2b"></div></div>
+</div>
+<p class="nota">Cultivares con parcelas medidas en los dos tratamientos: 185. El efecto promedio fue de 13,4 puntos en la primera sequía y de 9,9 en la segunda.</p>
+
+<h2 id="h3"></h2>
+<p class="sub">Si la tolerancia fuera una propiedad del cultivar, los que sufren más en una sequía sufrirían más en la otra y los puntos subirían en diagonal. Cada punto es un cultivar.</p>
+<div class="card">
+  <div id="c3"></div>
+  <p class="nota" id="n3"></p>
+  <p class="nota"><b>Cuidado con la lectura:</b> parte de esa relación inversa puede venir del diseño. Durante la segunda sequía, las parcelas del primer grupo todavía se estaban recuperando de la primera, así que no son un control limpio. Y cada cultivar tiene una sola parcela por tratamiento. Aun así, no hay ninguna señal de que el orden se repita.</p>
+</div>
+
+<h2>¿Y el año de riego normal?</h2>
+<div class="card">
+  <p>2018 es el control: ningún cultivar pasó por estrés, así que no se puede medir una pérdida. Sirve como contexto de cómo crece el sorgo con riego normal, pero no para comparar cultivares contra 2017. La altura de un cultivar entre ambos años casi no se parece (correlación de 0,12, ver <code>historia-cultivares</code>), y los años difieren en más cosas que el riego.</p>
+</div>
+
+<h2>Qué haría con esto</h2>
+<ol class="rec">
+  <li><b>Un control con riego normal en la misma temporada</b>, con repeticiones, para medir la pérdida de cada cultivar contra un grupo que no se recupera de nada.</li>
+  <li><b>Usar la cobertura (y la temperatura de hoja) y no la altura.</b> La cobertura reacciona al estrés en días; la altura casi no. La temperatura de hoja se midió en solo 12 cultivares.</li>
+  <li><b>Más de una parcela por cultivar y por tratamiento.</b> Con una sola, no se distingue un cultivar tolerante de una parcela con suerte.</li>
+  <li><b>No separar las sequías en ventanas que se pisan.</b> La recuperación de la primera contamina la lectura de la segunda.</li>
+</ol>
+
+<footer>
+<p><b>Cómo se calculó:</b> cobertura del canopeo por imágenes RGB del escáner de campo. Para cada cultivar y tratamiento se promedió la cobertura de sus parcelas en tres períodos: línea de base (25 al 28 de julio), primera sequía (8, 10, 11 y 14 de agosto) y segunda sequía (24, 29 y 31 de agosto). Pérdida en la primera sequía = (grupo 2 − grupo 1) en la ventana menos esa diferencia en la línea de base. Pérdida en la segunda = (grupo 1 − grupo 2) menos la misma línea de base con el signo cambiado.</p>
+<p><b>Límites:</b> 185 de los 353 cultivares tienen parcelas en los dos tratamientos y fechas suficientes. Los valores individuales son ruidosos; lo sólido es el efecto promedio y la falta de concordancia entre ventanas.</p>
+<p>Fuente: TERRA-REF, <code>bety.traits</code> y <code>bety.treatments</code> (consultas de solo lectura).</p>
+</footer>
+</main>
+<div id="tip" hidden></div>
+<script>
+const EST=[["Big_Kahuna",10.4,9.8],["PI145626",28.2,-7.6],["PI145633",15.4,10.1],["PI152651",6.7,9],["PI152694",7,11.3],["PI152727",11.1,35.9],["PI152728",8.8,26.9],["PI152730",19.9,3.7],["PI152771",3.8,18.8],["PI152828",14.8,1.8],["PI152860",19,22.6],["PI152923",2.9,31.4],["PI152965",26.7,-16.9],["PI152966",14.3,15.2],["PI152971",12.7,22],["PI153877",11.2,9.9],["PI154844",15.3,25.8],["PI154846",24.3,10.1],["PI154944",3.5,40.2],["PI155760",7.2,10.8],["PI155885",9.5,45.3],["PI156217",20.3,25.8],["PI156393",33,26.3],["PI156463",17.4,7.4],["PI156487",20.9,19.3],["PI156890",38.3,-16.5],["PI157030",15.8,32],["PI167093",2.9,15.5],["PI176766",10.9,10.8],["PI181080",1.6,33.7],["PI181083",7.9,14.2],["PI196049",14.2,-3.9],["PI196598",4.7,6.2],["PI213900",9.6,19.4],["PI217691",0.1,7],["PI221651",10.5,44.5],["PI253986",23,6.2],["PI255239",-1.2,37.1],["PI257600",7.1,43.9],["PI266927",8.4,8.5],["PI267573",12,18.4],["PI273465",5.4,22.2],["PI273969",24.3,-5.8],["PI297155",6.3,-8.7],["PI297171",15.5,20.5],["PI302252",9.2,10.5],["PI303658",25.9,-3.1],["PI329256",16.6,14.9],["PI329299",21.5,9.1],["PI329310",23.1,3.6],["PI329319",8.7,8.3],["PI329403",-5.7,12.6],["PI329435",-1.2,9.1],["PI329465",33.2,-3.8],["PI329466",27.3,2.6],["PI329473",42.7,-10.2],["PI329478",8.6,13.2],["PI329501",8.7,1.3],["PI329517",18.6,24.1],["PI329550",22.4,-0.4],["PI329569",24,-21],["PI329584",22.6,-18],["PI329614",24.2,13.4],["PI329644",-3.7,31.3],["PI329645",29.1,3.1],["PI329646",0.1,24.7],["PI329673",6.5,9.2],["PI329699",12.6,13.4],["PI329702",22.4,7.8],["PI329710",28.9,-23.9],["PI329711",1.9,13.4],["PI329843",25.1,8],["PI329865",-3.2,12.6],["PI330168",20.7,12.2],["PI330182",17.5,6.1],["PI330185",1.2,-7.7],["PI330195",-6.3,30.3],["PI330796",28.6,-2.1],["PI330807",0.9,41.7],["PI330858",9.1,21.1],["PI337689",6.8,-3.9],["PI452542",18.3,-5.3],["PI452619",26.5,-1.7],["PI452692",0.4,10.5],["PI453696",27.4,6],["PI455217",32.1,-8.7],["PI455221",22.7,21.7],["PI455280",5.4,8.8],["PI455307",18,-1.9],["PI505722",2.5,34.9],["PI506114",16.5,12.7],["PI506122",3.2,-11.3],["PI510757",22.1,-3.3],["PI521280",-1.1,36.4],["PI521290",12.2,10.6],["PI525049",12.9,5.3],["PI52606",-3.5,11.8],["PI527045",8.8,-10.2],["PI533998",27.5,-5.7],["PI535794",12.3,-11.8],["PI535795",10.9,4.6],["PI542718",11.6,3.4],["PI550604",8.1,3.4],["PI561840",3.8,1.9],["PI562732",12.4,27.1],["PI562781",33.8,0.7],["PI562897",17,-13.3],["PI562970",20.9,6.4],["PI562971",34.9,-8.7],["PI562981",10.5,2],["PI562982",-5.6,26.7],["PI562990",-1.7,34.8],["PI562991",6.1,33.9],["PI562994",2.5,32],["PI562997",-16.9,44.6],["PI563002",2.9,1.5],["PI563009",17.9,-5.2],["PI563020",1.1,15.7],["PI563022",-1.2,51.9],["PI563295",-3.1,19.6],["PI563329",59.6,-20.2],["PI563331",4.2,19.1],["PI563332",4.1,23.9],["PI569090",2.6,0.4],["PI569097",21.2,-9],["PI569244",24,-11.8],["PI569264",7.8,-12.5],["PI569419",15.2,-2.1],["PI569420",21.2,2.4],["PI569421",18.1,-3.1],["PI569423",20.3,0.7],["PI569425",19.7,8],["PI569435",19.8,16.2],["PI569443",23.6,-6.8],["PI569445",24.1,5.4],["PI569453",4.5,37.9],["PI569454",16.5,35.2],["PI569455",11.7,-1.3],["PI569457",35,1],["PI569465",10.2,5.5],["PI569886",28.1,7.5],["PI570042",7.5,10.5],["PI570047",1.8,24.9],["PI570071",7.2,0.6],["PI570074",12.6,32.5],["PI570075",19.8,-17.3],["PI570085",15.4,-2.2],["PI570090",7.6,0.7],["PI570106",12,12],["PI570114",8.8,-1.7],["PI570254",7.2,18.3],["PI570393",10.9,-17],["PI576399",9.7,-0.3],["PI576401",12.4,-3.8],["PI585452",7.9,23.4],["PI585454",4.8,38.2],["PI585461",8.3,31.6],["PI585467",11.5,26.5],["PI585608",19.8,7.4],["PI585961",6.8,29.6],["PI585966",35.2,-25.5],["PI586435",5.7,5.1],["PI586443",-7.1,26.8],["PI619807",24.7,4.7],["PI620157",14.5,38.5],["PI63715",11.9,4],["PI641807",26,13.6],["PI641810",7.5,1.5],["PI641817",12.9,5.2],["PI641829",0.6,4.7],["PI641830",8,4],["PI641850",16.4,14.4],["PI641860",6.6,33.9],["PI641892",17.6,6.2],["PI641909",27.9,-4.5],["PI642998",37.7,-12.1],["PI643008",11.3,8.2],["PI643016",33,-14.6],["PI646266",8.2,3],["PI651495",23.1,3.7],["PI655983",13.9,-1.7],["PI656015",12.6,-0.1],["PI656035",4,1.9],["SP1615",11.7,10.9],["Unknown off type",-2.1,24.7]];  // [cultivar, pérdida en 1.ª sequía (puntos), pérdida en 2.ª sequía (puntos)]
+const T1=[[0,74.5],[1,73.1],[2,70.1],[3,68.7],[4,60.4],[9,65.2],[11,61.8],[12,61.2],[14,53.8],[16,29.6],[17,44.6],[20,49.5],[21,53.2],[23,54.4],[25,50.0],[26,44.3],[28,51.7],[30,50.3],[35,50.4],[37,42.5]];
+const T2=[[0,72.0],[1,71.7],[2,69.0],[3,67.5],[4,60.6],[9,64.1],[11,64.2],[12,64.1],[14,59.5],[16,45.7],[17,58.7],[20,61.4],[21,61.9],[23,61.5],[25,52.8],[26,46.3],[28,48.7],[30,43.5],[35,36.1],[37,25.5]];
+const N=EST.length;
+const $=id=>document.getElementById(id),tip=$("tip");
+const fmt=(n,d=0)=>n.toLocaleString("es-AR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const S=(t,a,p)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+function showTip(h,x,y){tip.innerHTML=h;tip.hidden=false;const r=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(x+14,innerWidth-r.width-8))+"px";tip.style.top=(y+14+r.height>innerHeight?y-r.height-10:y+14)+"px"}
+const hideTip=()=>tip.hidden=true;
+function tabla(host,cab,filas){const d=document.createElement("details"),s=document.createElement("summary");s.textContent="Ver tabla de datos";d.append(s);const w=document.createElement("div");w.className="tabla";const t=document.createElement("table");const tr=t.insertRow();cab.forEach(c=>{const th=document.createElement("th");th.textContent=c;tr.append(th)});filas.forEach(f=>{const r=t.insertRow();f.forEach(v=>r.insertCell().textContent=typeof v==="number"?fmt(v,v%1?1:0):v)});w.append(t);d.append(w);host.append(d)}
+const A="var(--a)",B="var(--b)";
+const fecha=d=>d<=6?(25+d)+" jul":(d-6)+" ago";
+const mean=i=>EST.reduce((a,r)=>a+r[i],0)/N;
+
+/* 1. Línea de tiempo */
+function linea(){
+  const host=$("c1");host.replaceChildren();
+  const W=host.clientWidth||600,H=270,m={l:42,r:70,t:12,b:34},xmax=37,ymax=80;
+  const X=v=>m.l+v/xmax*(W-m.l-m.r),Y=v=>H-m.b-v/ymax*(H-m.t-m.b);
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,height:H,role:"img","aria-label":"Cobertura del canopeo por grupo de tratamiento"},host);
+  S("rect",{x:X(7),y:m.t,width:X(20)-X(7),height:H-m.t-m.b,fill:A,opacity:.12},svg);
+  S("rect",{x:X(21),y:m.t,width:X(36)-X(21),height:H-m.t-m.b,fill:B,opacity:.12},svg);
+  for(let v=0;v<=ymax;v+=20){S("line",{class:"gr",x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v)},svg);S("text",{class:"eje",x:m.l-6,y:Y(v)+4,"text-anchor":"end"},svg).textContent=v}
+  S("text",{class:"eje",x:4,y:10},svg).textContent="% cobertura";
+  (W<500?[0,14,28]:[0,7,14,21,28,35]).forEach(d=>S("text",{class:"eje",x:X(d),y:H-m.b+16,"text-anchor":"middle"},svg).textContent=fecha(d));
+  const ocup=[];
+  [[T1,A,"Grupo 1"],[T2,B,"Grupo 2"]].forEach(([pts,c,n])=>{
+    S("path",{d:pts.map((p,i)=>(i?"L":"M")+X(p[0])+","+Y(p[1])).join(""),fill:"none",stroke:c,"stroke-width":2,"stroke-linejoin":"round"},svg);
+    const u=pts[pts.length-1];S("circle",{cx:X(u[0]),cy:Y(u[1]),r:4,fill:c,stroke:"var(--sup)","stroke-width":2},svg);
+    let ly=Y(u[1])+4;while(ocup.some(v=>Math.abs(v-ly)<14))ly+=14;ocup.push(ly);
+    S("text",{class:"val",x:X(u[0])+8,y:ly},svg).textContent=n});
+  const cur=S("line",{class:"cx",y1:m.t,y2:H-m.b,visibility:"hidden"},svg);
+  const hit=S("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:"transparent"},svg);
+  hit.addEventListener("pointermove",e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width;
+    const i=T1.reduce((b,p,k)=>Math.abs(X(p[0])-px)<Math.abs(X(T1[b][0])-px)?k:b,0);
+    cur.setAttribute("x1",X(T1[i][0]));cur.setAttribute("x2",X(T1[i][0]));cur.setAttribute("visibility","visible");
+    showTip(`<b>${fecha(T1[i][0])}</b><div><i style="background:${A}"></i>Grupo 1: <b style="display:inline">${fmt(T1[i][1],1)} %</b></div><div><i style="background:${B}"></i>Grupo 2: <b style="display:inline">${fmt(T2[i][1],1)} %</b></div>Diferencia: ${fmt(T2[i][1]-T1[i][1],1)} puntos`,e.clientX,e.clientY)});
+  hit.addEventListener("pointerleave",()=>{hideTip();cur.setAttribute("visibility","hidden")});
+  tabla(host,["Fecha","Grupo 1 (%)","Grupo 2 (%)"],T1.map((p,i)=>[fecha(p[0]),p[1],T2[i][1]]));
+}
+
+/* 2. Histogramas */
+function histograma(host,idx,color){
+  host.replaceChildren();
+  const W=host.clientWidth||300,H=220,m={l:34,r:8,t:10,b:44},lo=-30,hi=70,paso=10,k=(hi-lo)/paso;
+  const bins=Array.from({length:k},(_,i)=>({d:lo+i*paso,n:0}));
+  EST.forEach(r=>{const v=Math.min(hi-.01,Math.max(lo,r[idx]));bins[Math.floor((v-lo)/paso)].n++});
+  const ymax=Math.ceil(Math.max(...bins.map(b=>b.n))/10)*10;
+  const X=v=>m.l+(v-lo)/(hi-lo)*(W-m.l-m.r),Y=v=>H-m.b-v/ymax*(H-m.t-m.b);
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,height:H,role:"img"},host);
+  for(let v=0;v<=ymax;v+=10){S("line",{class:"gr",x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v)},svg);S("text",{class:"eje",x:m.l-5,y:Y(v)+4,"text-anchor":"end"},svg).textContent=v}
+  for(let v=lo;v<=hi;v+=20)S("text",{class:"eje",x:X(v),y:H-m.b+15,"text-anchor":"middle"},svg).textContent=v;
+  S("text",{class:"eje",x:(m.l+W-m.r)/2,y:H-4,"text-anchor":"middle"},svg).textContent="Pérdida de cobertura (puntos)";
+  bins.forEach(b=>{if(!b.n)return;const x=X(b.d)+1,w=X(b.d+paso)-X(b.d)-2,y=Y(b.n);
+    const r=S("path",{d:`M${x},${H-m.b}V${y+3}a3,3 0 0 1 3,-3h${w-6}a3,3 0 0 1 3,3V${H-m.b}z`,fill:color},svg);
+    const hit=S("rect",{x,y:m.t,width:w,height:H-m.t-m.b,fill:"transparent"},svg);
+    hit.addEventListener("pointermove",e=>showTip(`<b>${b.d} a ${b.d+paso} puntos</b>${b.n} cultivares`,e.clientX,e.clientY));hit.addEventListener("pointerleave",hideTip)});
+  S("line",{class:"ref",x1:X(0),x2:X(0),y1:m.t,y2:H-m.b},svg);
+  S("text",{class:"eje",x:X(0)+4,y:m.t+10},svg).textContent="sin efecto";
+}
+
+/* 3. Dispersión */
+function dispersion(){
+  const host=$("c3");host.replaceChildren();
+  const W=host.clientWidth||600,H=380,m={l:46,r:12,t:12,b:40},lo=-30,hi=70;
+  const X=v=>m.l+(v-lo)/(hi-lo)*(W-m.l-m.r),Y=v=>H-m.b-(v-lo)/(hi-lo)*(H-m.t-m.b);
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,height:H,role:"img","aria-label":"Pérdida en la primera sequía contra pérdida en la segunda"},host);
+  for(let v=lo;v<=hi;v+=20){S("line",{class:"gr",x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v)},svg);S("text",{class:"eje",x:m.l-6,y:Y(v)+4,"text-anchor":"end"},svg).textContent=v;S("text",{class:"eje",x:X(v),y:H-m.b+16,"text-anchor":"middle"},svg).textContent=v}
+  S("text",{class:"eje",x:(m.l+W-m.r)/2,y:H-4,"text-anchor":"middle"},svg).textContent="Pérdida en la primera sequía (puntos)";
+  S("text",{class:"eje",x:4,y:10},svg).textContent="Pérdida en la segunda (puntos)";
+  S("line",{class:"ref",x1:X(0),x2:X(0),y1:m.t,y2:H-m.b},svg);S("line",{class:"ref",x1:m.l,x2:W-m.r,y1:Y(0),y2:Y(0)},svg);
+  const dots=EST.map(r=>S("circle",{cx:X(r[1]),cy:Y(r[2]),r:3.5,fill:A,opacity:.65,stroke:"var(--sup)","stroke-width":1},svg));
+  const hit=S("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:"transparent"},svg);let sel=null;
+  hit.addEventListener("pointermove",e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;
+    let best=-1,d=1e9;EST.forEach((p,i)=>{const q=(X(p[1])-px)**2+(Y(p[2])-py)**2;if(q<d){d=q;best=i}});
+    if(sel!==null){dots[sel].setAttribute("r",3.5);dots[sel].setAttribute("opacity",.65)}
+    if(d>400){sel=null;hideTip();return}
+    sel=best;dots[best].setAttribute("r",6);dots[best].setAttribute("opacity",1);
+    showTip(`<b>${EST[best][0]}</b>Primera sequía: ${fmt(EST[best][1],1)} puntos<br>Segunda sequía: ${fmt(EST[best][2],1)} puntos`,e.clientX,e.clientY)});
+  hit.addEventListener("pointerleave",()=>{hideTip();if(sel!==null){dots[sel].setAttribute("r",3.5);dots[sel].setAttribute("opacity",.65);sel=null}});
+  const m1=mean(1),m2=mean(2),sd=i=>Math.sqrt(EST.reduce((a,r)=>a+(r[i]-mean(i))**2,0)/(N-1));
+  const r=EST.reduce((a,p)=>a+(p[1]-m1)*(p[2]-m2),0)/((N-1)*sd(1)*sd(2));
+  $("n3").textContent=`Correlación entre ambas pérdidas: ${fmt(r,2)}. Solo ${EST.filter(p=>p[1]>m1&&p[2]>m2).length} cultivares están por encima del promedio en las dos sequías y ${EST.filter(p=>p[1]<=m1&&p[2]<=m2).length} por debajo en las dos.`;
+  tabla(host,["Cultivar","Pérdida 1.ª sequía (puntos)","Pérdida 2.ª sequía (puntos)"],EST);
+}
+
+function dibujar(){
+  $("h2").textContent="2. Casi todos los cultivares perdieron cobertura: 170 de 185 en la primera sequía y 137 de 185 en la segunda";
+  $("h3").textContent="3. De los 10 más afectados en la primera sequía, 9 sufrieron menos que el promedio en la segunda";
+  linea();histograma($("c2a"),1,A);histograma($("c2b"),2,A);dispersion();
+}
+dibujar();addEventListener("resize",dibujar);addEventListener("scroll",hideTip);
+</script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TERRA-REF · Elegir cultivares de sorgo con un solo año no alcanza</title>
+<style>
+:root{color-scheme:light;--plano:#f9f9f7;--sup:#fcfcfb;--sup2:#f1f0ec;--tinta:#0b0b0b;--tinta2:#52514e;--tenue:#898781;--grilla:#e1e0d9;--borde:rgba(11,11,11,.12);--a:#2a78d6;--b:#eb6834;--neutro:#b9b7ad}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--plano:#0d0d0d;--sup:#1a1a19;--sup2:#232322;--tinta:#fff;--tinta2:#c3c2b7;--tenue:#898781;--grilla:#2c2c2a;--borde:rgba(255,255,255,.12);--a:#3987e5;--b:#d95926;--neutro:#4a4944}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plano);color:var(--tinta);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:880px;margin:0 auto;padding:32px 16px 64px}
+h1{margin:0 0 8px;font-size:30px;line-height:1.2}
+h2{margin:44px 0 4px;font-size:21px;line-height:1.3}
+.lede{font-size:17px;color:var(--tinta2);margin:0 0 20px}
+.sub{color:var(--tinta2);margin:0 0 10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:22px 0}
+.tile,.card{background:var(--sup);border:1px solid var(--borde);border-radius:10px;padding:14px 16px}
+.tile b{display:block;font-size:30px;font-variant-numeric:tabular-nums}
+.tile span{color:var(--tinta2);font-size:13px}
+.card{margin:10px 0}
+.leyenda{display:flex;flex-wrap:wrap;gap:14px;margin:4px 0 6px;color:var(--tinta2);font-size:13px}
+.leyenda span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}
+svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--tinta2);font-size:12px}
+svg .eje{fill:var(--tenue);font-variant-numeric:tabular-nums}
+svg .val{fill:var(--tinta);font-variant-numeric:tabular-nums}
+.gr{stroke:var(--grilla)}
+.ref{stroke:var(--tenue);stroke-dasharray:4 4}
+details{margin-top:8px;font-size:13px}
+summary{cursor:pointer;color:var(--tinta2)}
+.tabla{max-height:220px;overflow:auto;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:3px 8px;border-bottom:1px solid var(--grilla);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{position:sticky;top:0;background:var(--sup)}
+.nota{font-size:13px;color:var(--tinta2);margin:4px 0}
+ol.rec{padding-left:20px}ol.rec li{margin:8px 0}
+code{background:var(--sup2);padding:1px 5px;border-radius:4px;font-size:13px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--sup);border:1px solid var(--borde);border-radius:8px;padding:8px 11px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:13px;min-width:150px}
+#tip b{display:block;margin-bottom:3px}
+footer{margin-top:40px;color:var(--tinta2);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>No alcanza con un año y dos parcelas para elegir el mejor cultivar de sorgo</h1>
+  <p class="lede">TERRA-REF midió 353 cultivares con un escáner 3D en dos temporadas. El ranking de altura parece claro, pero casi no se repite de un año al siguiente.</p>
+</header>
+
+<section class="tiles">
+  <div class="tile"><b>0,12</b><span>correlación entre la altura de cada cultivar en 2017 y en 2018 (322 cultivares)</span></div>
+  <div class="tile"><b>4 de 30</b><span>cultivares que están entre los 30 más altos en ambos años (por azar se esperarían unos 3)</span></div>
+  <div class="tile"><b>33 % y 19 %</b><span>de la variación entre parcelas que explica el cultivar, en 2017 y 2018</span></div>
+</section>
+
+<h2 id="h1"></h2>
+<p class="sub">Los 12 cultivares más altos de 2017 y el puesto que ocuparon en 2018, entre 322.</p>
+<div class="card">
+  <div class="leyenda"><span style="--c:var(--a)">Sigue entre los 100 mejores</span><span style="--c:var(--b)">Cayó fuera de los 100 mejores</span></div>
+  <div id="c1"></div>
+</div>
+
+<h2 id="h2"></h2>
+<p class="sub">Cada punto es un cultivar. Si el ranking se repitiera, los puntos formarían una diagonal ascendente.</p>
+<div class="card">
+  <div id="c2"></div>
+  <p class="nota" id="n2"></p>
+</div>
+
+<h2>¿Por qué no se repite?</h2>
+<p class="sub">En parte, porque los datos son pocos y ruidosos. Entre dos parcelas del mismo cultivar y la misma temporada, el cultivar explica solo una parte de la variación.</p>
+<div class="card">
+  <div class="leyenda"><span style="--c:var(--a)">Explicado por el cultivar</span><span style="--c:var(--neutro)">Todo lo demás (zona del campo, manejo, ruido de medición)</span></div>
+  <div id="c3"></div>
+  <p class="nota">La mayoría de los cultivares tiene solo 2 parcelas por temporada. Con ese número, el promedio de un cultivar tiene una confiabilidad de alrededor de 0,5 en 2017 y de 0,3 en 2018.</p>
+  <details><summary>Ver tabla de datos</summary><div class="tabla"><table>
+    <tr><th>Temporada</th><th>Cultivares</th><th>Parcelas</th><th>Explicado por el cultivar</th></tr>
+    <tr><td>2017</td><td>348</td><td>698</td><td>33 %</td></tr>
+    <tr><td>2018</td><td>322</td><td>669</td><td>19 %</td></tr></table></div></details>
+</div>
+
+<h2 id="h4"></h2>
+<p class="sub">Segunda duda: en 665 casos con medición manual y de escáner en la misma parcela y fecha, ambos métodos no cuentan lo mismo.</p>
+<div class="card">
+  <div class="leyenda"><span style="--c:var(--a)">Medición manual (promedio)</span><span style="--c:var(--b)">Escáner 3D (promedio, con rango entre el percentil 25 y 75)</span></div>
+  <div id="c4"></div>
+  <p class="nota">Las definiciones difieren: el escáner usa el percentil 98 de la altura del canopeo y la medición manual es una medida de campo. La diferencia puede ser de definición o de error, y esta base no permite separarlas.</p>
+</div>
+
+<h2>Qué haría con esto</h2>
+<ol class="rec">
+  <li><b>Más repeticiones por cultivar.</b> Con 2 parcelas, la mitad del ranking es ruido. Más parcelas por cultivar afinan la comparación.</li>
+  <li><b>Varias temporadas antes de decidir.</b> Un cultivar alto en 2017 no lo fue necesariamente en 2018, y en 2017 hubo estrés hídrico que en 2018 no hubo.</li>
+  <li><b>No elegir solo por la altura final.</b> La cobertura del canopeo se repite más entre años (correlación 0,67), aunque en 2018 casi todos se acercan al 100 %. El vigor temprano predice poco la altura final (0,26).</li>
+  <li><b>Calibrar el escáner contra mediciones manuales</b> antes de tratarlo como la verdad.</li>
+</ol>
+
+<footer>
+<p><b>Cómo se calculó:</b> para cada parcela y temporada se tomó el percentil 95 de la altura medida con escáner 3D; el valor del cultivar es el promedio de sus parcelas. Se comparan los 322 cultivares con al menos 2 parcelas en ambas temporadas. Se excluyó <code>PI176766</code>, que pasa de 355 cm a 52 cm entre años y conviene revisar.</p>
+<p><b>Límites:</b> 2017 incluye parcelas con estrés hídrico y 2018 no. La parte explicada por el cultivar es una estimación aproximada, no un análisis estadístico formal. El vigor temprano se midió con la cobertura del 25 de mayo al 5 de junio de 2017.</p>
+<p>Fuente: TERRA-REF, <code>bety.traits</code> (consultas de solo lectura).</p>
+</footer>
+</main>
+<div id="tip" hidden></div>
+<script>
+const PTS=[["PI144134",327,298],["PI145619",339,284],["PI145626",326,267],["PI145633",356,283],["PI146890",341,300],["PI152591",344,265],["PI152651",335,232],["PI152694",364,273],["PI152727",337,270],["PI152730",346,264],["PI152733",380,303],["PI152771",349,261],["PI152816",333,265],["PI152828",319,278],["PI152860",370,292],["PI152862",319,303],["PI152923",310,248],["PI152961",334,272],["PI152965",331,245],["PI152966",354,283],["PI152967",352,280],["PI152971",315,299],["PI153877",321,269],["PI154750",353,285],["PI154844",376,269],["PI154846",363,297],["PI154944",380,271],["PI154987",370,253],["PI154988",346,248],["PI155516",364,278],["PI155760",348,301],["PI155885",336,264],["PI156178",333,283],["PI156217",356,271],["PI156268",386,285],["PI156326",381,256],["PI156330",330,257],["PI156393",367,280],["PI156463",332,271],["PI156487",359,247],["PI156871",343,265],["PI156890",290,274],["PI157030",338,270],["PI157035",370,278],["PI157804",354,283],["PI167093",379,276],["PI170787",318,281],["PI175919",298,305],["PI179749",317,258],["PI180348",303,224],["PI195754",344,288],["PI196049",351,286],["PI196583",304,278],["PI196586",339,282],["PI196598",292,286],["PI197542",325,271],["PI19770",352,283],["PI213900",319,302],["PI217691",306,242],["PI218112",351,232],["PI221548",334,281],["PI221651",330,220],["PI22913",326,283],["PI229841",392,290],["PI251672",337,302],["PI255239",350,301],["PI257599",338,268],["PI257600",360,301],["PI266927",378,288],["PI267573",368,251],["PI273465",376,279],["PI273969",363,266],["PI276837",393,241],["PI297130",358,292],["PI297155",311,261],["PI297171",346,269],["PI302252",364,303],["PI303658",341,290],["PI329256",340,275],["PI329286",383,247],["PI329300",389,262],["PI329301",392,302],["PI329310",301,300],["PI329319",374,287],["PI329326",303,267],["PI329333",352,290],["PI329338",362,257],["PI329351",367,279],["PI329394",375,287],["PI329403",397,297],["PI329435",336,236],["PI329465",331,260],["PI329466",364,279],["PI329471",335,238],["PI329473",352,261],["PI329478",295,266],["PI329480",305,282],["PI329501",376,262],["PI329506",349,232],["PI329510",376,304],["PI329511",369,284],["PI329517",356,278],["PI329518",333,236],["PI329519",348,260],["PI329541",350,258],["PI329545",348,273],["PI329546",305,234],["PI329550",344,234],["PI329570",295,245],["PI329584",334,307],["PI329585",301,248],["PI329605",347,279],["PI329614",306,241],["PI329618",320,257],["PI329632",326,270],["PI329644",333,254],["PI329645",312,239],["PI329646",378,244],["PI329665",341,274],["PI329673",345,280],["PI329699",360,263],["PI329702",354,278],["PI329710",348,295],["PI329711",330,248],["PI329841",383,246],["PI329843",325,280],["PI329864",344,291],["PI329865",366,284],["PI330169",369,297],["PI330181",403,239],["PI330182",371,237],["PI330184",341,261],["PI330185",384,291],["PI330195",347,260],["PI330196",367,270],["PI330199",376,257],["PI330796",350,275],["PI330803",340,264],["PI330807",359,233],["PI330833",363,260],["PI330858",321,245],["PI337680",334,245],["PI337689",346,287],["PI35038",298,259],["PI452542",362,253],["PI452619",318,306],["PI452692",382,283],["PI453696",337,292],["PI455217",356,255],["PI455221",344,302],["PI455280",344,297],["PI455301",373,275],["PI455307",336,276],["PI505717",356,257],["PI505722",374,269],["PI505735",367,285],["PI506030",345,258],["PI506069",343,254],["PI506114",336,266],["PI506122",334,279],["PI510757",362,268],["PI511355",348,296],["PI513898",373,221],["PI514456",339,243],["PI521019",329,271],["PI521152",376,269],["PI521280",357,254],["PI521290",396,295],["PI524475",326,220],["PI525049",369,269],["PI52606",310,266],["PI526905",308,271],["PI527045",305,237],["PI533902",321,232],["PI533998",350,254],["PI534120",353,259],["PI534165",313,273],["PI535785",359,260],["PI535792",330,236],["PI535794",333,243],["PI535795",330,268],["PI535796",311,268],["PI540518",314,225],["PI561840",302,221],["PI562730",354,222],["PI562732",383,226],["PI562781",340,279],["PI562897",361,263],["PI562970",327,278],["PI562971",310,233],["PI562981",314,233],["PI562982",396,208],["PI562985",332,243],["PI562990",313,285],["PI562991",323,285],["PI562994",335,280],["PI562997",338,297],["PI562998",349,229],["PI563002",324,262],["PI563006",310,265],["PI563009",385,246],["PI563020",368,259],["PI563021",331,301],["PI563022",343,278],["PI563032",350,287],["PI563196",351,287],["PI563222",360,263],["PI563295",382,290],["PI563329",382,293],["PI563330",353,304],["PI563331",360,260],["PI563332",380,233],["PI563338",366,239],["PI563350",346,244],["PI563355",360,242],["PI564163",287,230],["PI566819",336,307],["PI569097",376,308],["PI569148",371,285],["PI569244",339,295],["PI569264",380,284],["PI569418",316,268],["PI569419",323,279],["PI569420",372,262],["PI569421",324,240],["PI569422",333,242],["PI569423",349,261],["PI569427",349,254],["PI569443",329,238],["PI569444",344,270],["PI569445",319,271],["PI569447",377,286],["PI569452",382,294],["PI569453",372,254],["PI569455",337,246],["PI569457",339,260],["PI569458",387,295],["PI569460",365,236],["PI569462",357,289],["PI569465",332,245],["PI569886",338,233],["PI570031",363,269],["PI570038",369,262],["PI570042",340,245],["PI570071",345,251],["PI570073",336,251],["PI570074",350,230],["PI570075",375,273],["PI570076",340,262],["PI570085",363,253],["PI570087",367,262],["PI570090",362,265],["PI570091",353,250],["PI570096",352,255],["PI570106",323,231],["PI570109",313,198],["PI570110",374,275],["PI570114",297,246],["PI570145",360,267],["PI570254",339,262],["PI570373",307,261],["PI570388",368,292],["PI570400",350,235],["PI570431",380,289],["PI573193",389,270],["PI576399",333,251],["PI576401",352,210],["PI583832",349,292],["PI585406",369,296],["PI585452",372,241],["PI585454",345,266],["PI585461",319,250],["PI585467",311,262],["PI585577",359,246],["PI585608",330,296],["PI585954",346,248],["PI585961",338,278],["PI585966",345,253],["PI586435",301,265],["PI586541",335,296],["PI593916",363,208],["PI619807",366,255],["PI619838",336,279],["PI620072",370,266],["PI620157",343,290],["PI63715",313,290],["PI641807",312,274],["PI641810",338,268],["PI641815",279,282],["PI641817",300,242],["PI641821",326,259],["PI641824",288,290],["PI641825",301,276],["PI641829",302,287],["PI641830",327,250],["PI641835",330,290],["PI641836",284,268],["PI641850",384,285],["PI641860",337,298],["PI641862",324,272],["PI641892",333,294],["PI641909",341,264],["PI642998",379,311],["PI643008",317,286],["PI643016",375,277],["PI646242",331,260],["PI646251",338,272],["PI646266",324,244],["PI651491",352,271],["PI651495",324,268],["PI651496",348,284],["PI651497",386,295],["PI653616",350,284],["PI653617",353,265],["PI655972",285,263],["PI655978",348,227],["PI655983",306,274],["PI656015",294,256],["PI656026",330,200],["PI656035",327,291],["PI656065",326,247],["PI92270",324,305]];      // [cultivar, altura 2017 (cm), altura 2018 (cm)]
+const TOP=[["PI330181",1,284,402.7,238.5],["PI329403",2,27,396.7,297.3],["PI521290",3,38,396.4,294.8],["PI562982",4,320,396.1,208.1],["PI276837",5,278,392.5,240.8],["PI329301",6,16,391.9,301.6],["PI229841",7,51,391.7,290.4],["PI329300",8,197,389.4,261.8],["PI573193",9,152,389.3,269.5],["PI569458",10,36,386.6,295],["PI156268",11,77,386.2,284.7],["PI651497",12,37,385.9,295]];      // [cultivar, puesto 2017, puesto 2018, cm 2017, cm 2018]
+const TOTAL=PTS.length;
+const SENSOR=[["50–99",12,85,245,232,255],["100–149",69,131,236,225,250],["150–199",189,175,248,227,269],["200–249",197,225,256,241,269],["250–299",172,269,281,273,289],["300 o más",26,317,308,295,317]];
+const $=id=>document.getElementById(id),tip=$("tip");
+const fmt=(n,d=0)=>n.toLocaleString("es-AR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const S=(t,a,p)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+function showTip(h,x,y){tip.innerHTML=h;tip.hidden=false;const r=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(x+14,innerWidth-r.width-8))+"px";tip.style.top=(y+14+r.height>innerHeight?y-r.height-10:y+14)+"px"}
+const hideTip=()=>tip.hidden=true;
+function tabla(host,cab,filas){const d=document.createElement("details"),s=document.createElement("summary");s.textContent="Ver tabla de datos";d.append(s);const w=document.createElement("div");w.className="tabla";const t=document.createElement("table");const tr=t.insertRow();cab.forEach(c=>{const th=document.createElement("th");th.textContent=c;tr.append(th)});filas.forEach(f=>{const r=t.insertRow();f.forEach(v=>r.insertCell().textContent=typeof v==="number"?fmt(v,v%1?1:0):v)});w.append(t);d.append(w);host.append(d)}
+const nice=r=>{const b=r/5,m=10**Math.floor(Math.log10(b));return [1,2,5,10].map(x=>x*m).find(x=>x>=b)};
+const A="var(--a)",B="var(--b)";
+
+/* 1. Puestos 2017 -> 2018 */
+function pendiente(){
+  const host=$("c1");host.replaceChildren();
+  const W=host.clientWidth||600,H=430,t=26,b=12,xl=Math.min(190,W*.36),xr=Math.max(xl+120,W-110),n=TOP.length;
+  const yl=i=>t+i*(H-t-b)/(n-1),yr=r=>t+(r-1)/(TOTAL-1)*(H-t-b);
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,height:H,role:"img","aria-label":"Puesto en 2017 y en 2018 de los 12 cultivares más altos de 2017"},host);
+  S("text",{class:"eje",x:xl-10,y:12,"text-anchor":"end"},svg).textContent="Puesto 2017";
+  S("text",{class:"eje",x:xr+8,y:12},svg).textContent="Puesto 2018 (de "+TOTAL+")";
+  [1,50,100,150,200,250,300,TOTAL].forEach(r=>{S("line",{class:"gr",x1:xr-6,x2:xr+6,y1:yr(r),y2:yr(r)},svg);S("text",{class:"eje",x:W-4,y:yr(r)+4,"text-anchor":"end"},svg).textContent=r});
+  S("line",{class:"gr",x1:xr,x2:xr,y1:yr(1),y2:yr(TOTAL)},svg);
+  const usados=[];
+  TOP.forEach((p,i)=>{
+    const c=p[2]<=100?A:B,y1=yl(i),y2=yr(p[2]);
+    S("text",{x:xl-10,y:y1+4,"text-anchor":"end",class:"val"},svg).textContent=`${p[1]}. ${p[0]}`;
+    S("path",{d:`M${xl},${y1}C${xl+(xr-xl)/2},${y1} ${xl+(xr-xl)/2},${y2} ${xr},${y2}`,fill:"none",stroke:c,"stroke-width":2,opacity:.8},svg);
+    S("circle",{cx:xl,cy:y1,r:4.5,fill:c,stroke:"var(--sup)","stroke-width":2},svg);
+    S("circle",{cx:xr,cy:y2,r:4.5,fill:c,stroke:"var(--sup)","stroke-width":2},svg);
+    p.ly=y2+4;
+  });
+  [...TOP].sort((a,b)=>a.ly-b.ly).forEach((p,k,arr)=>{if(k&&p.ly-arr[k-1].ly<13)p.ly=arr[k-1].ly+13;});
+  TOP.forEach(p=>{S("text",{class:"val",x:xr+10,y:p.ly},svg).textContent="#"+p[2]});
+  TOP.forEach((p,i)=>{
+    const hit=S("path",{d:`M${xl},${yl(i)}L${xr},${yr(p[2])}`,stroke:"transparent","stroke-width":14,fill:"none"},svg);
+    hit.addEventListener("pointermove",e=>showTip(`<b>${p[0]}</b>2017: puesto ${p[1]} · ${fmt(p[3],1)} cm<br>2018: puesto ${p[2]} · ${fmt(p[4],1)} cm`,e.clientX,e.clientY));
+    hit.addEventListener("pointerleave",hideTip);
+  });
+  tabla(host,["Cultivar","Puesto 2017","Altura 2017 (cm)","Puesto 2018","Altura 2018 (cm)"],TOP.map(p=>[p[0],p[1],p[3],p[2],p[4]]));
+}
+
+/* 2. Dispersión */
+function dispersion(){
+  const host=$("c2");host.replaceChildren();
+  const W=host.clientWidth||600,H=360,m={l:50,r:14,t:12,b:40};
+  const xs=PTS.map(p=>p[1]),ys=PTS.map(p=>p[2]);
+  const xmin=Math.floor(Math.min(...xs)/20)*20,xmax=Math.ceil(Math.max(...xs)/20)*20,ymin=Math.floor(Math.min(...ys)/20)*20,ymax=Math.ceil(Math.max(...ys)/20)*20;
+  const X=v=>m.l+(v-xmin)/(xmax-xmin)*(W-m.l-m.r),Y=v=>H-m.b-(v-ymin)/(ymax-ymin)*(H-m.t-m.b);
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,height:H,role:"img","aria-label":"Altura 2017 contra altura 2018 por cultivar"},host);
+  for(let v=ymin;v<=ymax;v+=20){S("line",{class:"gr",x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v)},svg);S("text",{class:"eje",x:m.l-6,y:Y(v)+4,"text-anchor":"end"},svg).textContent=v}
+  const pasoX=W<500?40:20;for(let v=xmin;v<=xmax;v+=pasoX)S("text",{class:"eje",x:X(v),y:H-m.b+16,"text-anchor":"middle"},svg).textContent=v;
+  S("text",{class:"eje",x:(m.l+W-m.r)/2,y:H-4,"text-anchor":"middle"},svg).textContent="Altura en 2017 (cm)";
+  S("text",{class:"eje",x:4,y:10},svg).textContent="Altura 2018 (cm)";
+  const med=a=>[...a].sort((p,q)=>p-q)[Math.floor(a.length/2)],mx=med(xs),my=med(ys);
+  S("line",{class:"ref",x1:X(mx),x2:X(mx),y1:m.t,y2:H-m.b},svg);S("line",{class:"ref",x1:m.l,x2:W-m.r,y1:Y(my),y2:Y(my)},svg);
+  const dots=PTS.map(p=>S("circle",{cx:X(p[1]),cy:Y(p[2]),r:3.5,fill:A,opacity:.65,stroke:"var(--sup)","stroke-width":1},svg));
+  const hit=S("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:"transparent"},svg);
+  let sel=null;
+  hit.addEventListener("pointermove",e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;
+    let best=-1,d=1e9;PTS.forEach((p,i)=>{const q=(X(p[1])-px)**2+(Y(p[2])-py)**2;if(q<d){d=q;best=i}});
+    if(sel!==null){dots[sel].setAttribute("r",3.5);dots[sel].setAttribute("opacity",.65)}
+    if(d>400){sel=null;hideTip();return}
+    sel=best;dots[best].setAttribute("r",6);dots[best].setAttribute("opacity",1);
+    showTip(`<b>${PTS[best][0]}</b>2017: ${PTS[best][1]} cm<br>2018: ${PTS[best][2]} cm`,e.clientX,e.clientY)});
+  hit.addEventListener("pointerleave",()=>{hideTip();if(sel!==null){dots[sel].setAttribute("r",3.5);dots[sel].setAttribute("opacity",.65);sel=null}});
+  const altos=PTS.filter(p=>p[1]>mx&&p[2]>my).length,bajos=PTS.filter(p=>p[1]<=mx&&p[2]<=my).length,opu=PTS.filter(p=>(p[1]>mx)!==(p[2]>my)).length;
+  $("n2").textContent=`Las líneas punteadas son las medianas de cada año. ${altos} cultivares (${fmt(altos/TOTAL*100)} %) están por encima en ambos años y ${bajos} por debajo en ambos; los otros ${opu} cambian de lado. Si no hubiera relación, se esperaría un 25 % en cada cuadrante.`;
+  if(!host.querySelector("details"))tabla(host,["Cultivar","Altura 2017 (cm)","Altura 2018 (cm)"],PTS);
+}
+
+/* 3. Varianza explicada */
+function varianza(){
+  const host=$("c3");host.replaceChildren();
+  const W=host.clientWidth||600,izq=60,alto=34,H=2*alto+10,datos=[["2017",33],["2018",19]];
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,height:H,role:"img","aria-label":"Porcentaje de variación explicado por el cultivar"},host);
+  datos.forEach(([a,p],i)=>{const y=i*(alto+8)+4,w=W-izq-8,wa=w*p/100;
+    S("text",{x:izq-10,y:y+alto/2+4,"text-anchor":"end"},svg).textContent=a;
+    S("rect",{x:izq,y,width:wa-1,height:alto,fill:A,rx:4},svg);S("rect",{x:izq+wa+1,y,width:w-wa-1,height:alto,fill:"var(--neutro)",rx:4},svg);
+    const t=S("text",{x:izq+8,y:y+alto/2+4,fill:"#fff",style:"fill:#fff;font-weight:600"},svg);t.textContent=p+" %";
+    S("text",{class:"val",x:izq+wa+10,y:y+alto/2+4},svg).textContent=(100-p)+" % el resto";});
+}
+
+/* 4. Sensor contra manual */
+function sensor(){
+  const host=$("c4");host.replaceChildren();
+  const W=host.clientWidth||600,H=300,m={l:46,r:14,t:12,b:50},ymax=360;
+  const X=i=>m.l+(i+.5)/SENSOR.length*(W-m.l-m.r),Y=v=>H-m.b-v/ymax*(H-m.t-m.b);
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,height:H,role:"img","aria-label":"Altura de escáner contra altura manual por tramos"},host);
+  for(let v=0;v<=ymax;v+=60){S("line",{class:"gr",x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v)},svg);S("text",{class:"eje",x:m.l-6,y:Y(v)+4,"text-anchor":"end"},svg).textContent=v}
+  S("text",{class:"eje",x:4,y:10},svg).textContent="cm";
+  S("text",{class:"eje",x:(m.l+W-m.r)/2,y:H-4,"text-anchor":"middle"},svg).textContent=W<500?"Altura manual (cm), desde":"Tramo de altura medida a mano (cm) y cantidad de pares";
+  SENSOR.forEach((r,i)=>{const x=X(i);
+    S("text",{class:"eje",x,y:H-m.b+16,"text-anchor":"middle"},svg).textContent=W<500?r[0].split("–")[0].replace(" o más","+"):r[0];
+    if(W>=500)S("text",{class:"eje",x,y:H-m.b+30,"text-anchor":"middle"},svg).textContent="n = "+r[1];
+    S("line",{x1:x+8,x2:x+8,y1:Y(r[5]),y2:Y(r[4]),stroke:B,"stroke-width":2,opacity:.5},svg);});
+  [[2,A],[3,B]].forEach(([k,c])=>{
+    S("path",{d:SENSOR.map((r,i)=>(i?"L":"M")+(X(i)+(k===3?8:-8))+","+Y(r[k])).join(""),fill:"none",stroke:c,"stroke-width":2},svg);
+    SENSOR.forEach((r,i)=>S("circle",{cx:X(i)+(k===3?8:-8),cy:Y(r[k]),r:5,fill:c,stroke:"var(--sup)","stroke-width":2},svg));});
+  SENSOR.forEach((r,i)=>{const hit=S("rect",{x:X(i)-(W-m.l-m.r)/SENSOR.length/2,y:m.t,width:(W-m.l-m.r)/SENSOR.length,height:H-m.t-m.b,fill:"transparent"},svg);
+    hit.addEventListener("pointermove",e=>showTip(`<b>Manual entre ${r[0]} cm (${r[1]} pares)</b>Manual: ${r[2]} cm<br>Escáner: ${r[3]} cm (p25 a p75: ${r[4]} a ${r[5]})`,e.clientX,e.clientY));
+    hit.addEventListener("pointerleave",hideTip)});
+  tabla(host,["Tramo manual (cm)","Pares","Manual (cm)","Escáner (cm)","Escáner p25","Escáner p75"],SENSOR);
+}
+
+function dibujar(){
+  $("h1").textContent="De los 12 cultivares más altos de 2017, solo 2 siguen entre los 30 mejores de 2018";
+  $("h2").textContent="Los 322 cultivares forman una nube sin forma: la altura de un año casi no predice la del otro";
+  $("h4").textContent="Donde la medición manual va de 85 a 225 cm, el escáner da casi lo mismo (236 a 256 cm)";
+  pendiente();dispersion();varianza();sensor();
+}
+dibujar();addEventListener("resize",dibujar);addEventListener("scroll",hideTip);
+</script>
+</body>
+</html>
